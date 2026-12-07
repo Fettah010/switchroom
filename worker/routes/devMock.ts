@@ -116,6 +116,10 @@ devMockRoute.get('/dev-r2-mock/:key', async (c) => {
 
   const headers = new Headers();
   headers.set('Content-Type', obj.httpMetadata?.contentType || 'audio/wav');
+  if (c.req.query('download') === '1') {
+    const filename = (c.req.query('filename') || 'unnamed-audio').replace(/[\r\n"]/g, '_');
+    headers.set('Content-Disposition', `attachment; filename="${filename}"`);
+  }
   headers.set('Accept-Ranges', 'bytes');
   headers.set('ETag', obj.httpEtag || 'mock-etag');
 

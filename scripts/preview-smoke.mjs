@@ -68,6 +68,15 @@ try {
   assert.equal(healthResponse.ok(), true, 'The Worker health endpoint must be available.');
   assert.equal((await healthResponse.json()).version, pkg.version);
 
+  const downloadDenialResponse = await page.request.get(
+    `${baseURL}/api/share/not-a-real-token/download/original`,
+  );
+  assert.equal(
+    downloadDenialResponse.status(),
+    404,
+    'Invalid share links must deny downloads with the same privacy-safe unavailable result.',
+  );
+
   await page.goto(baseURL, { waitUntil: 'networkidle' });
 
   assert.match(await page.title(), /Switchroom/);

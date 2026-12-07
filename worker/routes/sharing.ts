@@ -30,6 +30,7 @@ import {
   recordPasswordAttempt,
   issuePasswordGrant,
   hashAttemptKey,
+  issueDownloadUrl,
 } from '../services/sharing';
 
 export const sharingRoute = new Hono<{ Bindings: Env }>();
@@ -293,6 +294,41 @@ sharingRoute.get('/share/:token/playback/:role', async (c) => {
   }
 });
 
+/** Issues a short-lived, object-specific attachment URL for an authorized role. */
+sharingRoute.get('/share/:token/download/:role', async (c) => {
+  const token = c.req.param('token');
+  const role = c.req.param('role') as AssetRole;
+
+  if (role !== 'original' && role !== 'edited') {
+    return c.json(
+      { error: { code: 'INVALID_ROLE', message: 'Role must be original or edited' } },
+      400,
+      { 'Cache-Control': 'no-store' },
+    );
+  }
+
+  const grantCookie = readGrantCookie(c);
+  const origin = new URL(c.req.url).origin;
+  try {
+    const result = await issueDownloadUrl(c.env, token, grantCookie, role, origin);
+    return c.json(
+      {
+        url: result.url,
+        expiresAt: result.expiresAt,
+        mimeType: result.mimeType,
+        sizeBytes: result.sizeBytes,
+      },
+      200,
+      {
+        'Cache-Control': 'no-store',
+        'Referrer-Policy': 'no-referrer',
+      },
+    );
+  } catch (err: unknown) {
+    return shareErrorResponse(c, err);
+  }
+});
+
 /* ------------------------------------------------------------------ */
 /* Owner link management                                              */
 /* ------------------------------------------------------------------ */
@@ -312,6 +348,8 @@ sharingRoute.get('/projects/:id/links', async (c) => {
       title: project.title,
       visibility: project.sharing_visibility,
       public_indexing_enabled: Boolean(project.public_indexing_enabled),
+      feedback_enabled: project.feedback_enabled === 1,
+      downloads_enabled: project.downloads_enabled === 1,
       expires_at: project.expires_at,
     },
     passwordAvailable: isPasswordProtectionEnabled(c.env),

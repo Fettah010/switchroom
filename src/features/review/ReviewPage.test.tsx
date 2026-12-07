@@ -90,6 +90,50 @@ describe('ReviewPage', () => {
     expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Original' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Edited' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Download Original' })).not.toBeInTheDocument();
+  });
+
+  it('shows download controls only when downloads are enabled', async () => {
+    const downloadAccess: ShareAccessResponse = {
+      ...baseAccess,
+      capabilities: { listen: true, feedback: false, downloads: true },
+    };
+
+    mockFetch({
+      '/share/tok-download/access': () =>
+        new Response(JSON.stringify(downloadAccess), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      '/share/tok-download/playback/original': () =>
+        new Response(
+          JSON.stringify({
+            url: 'https://example.signed/original',
+            expiresAt: Date.now() + 300000,
+            mimeType: 'audio/wav',
+            sizeBytes: 1000,
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+      '/share/tok-download/playback/edited': () =>
+        new Response(
+          JSON.stringify({
+            url: 'https://example.signed/edited',
+            expiresAt: Date.now() + 300000,
+            mimeType: 'audio/wav',
+            sizeBytes: 1000,
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+    });
+
+    render(providers(<ReviewPage token="tok-download" />));
+
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Session review' })).toBeInTheDocument(),
+    );
+    expect(screen.getByRole('button', { name: 'Download Original' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Download Edited' })).toBeInTheDocument();
   });
 
   it('shows a password gate when the link is protected', async () => {

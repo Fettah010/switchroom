@@ -1,6 +1,10 @@
 # Browser support and verification
 
-Last updated: 2026-11-14.
+Last updated: 2026-12-07.
+
+## v0.8.0 download verification
+
+The 54-test Chromium and Firefox suites pass for the v0.8.0 release gate. The new Chromium v0.8 download E2E verifies default-deny API behavior, creator enable/disable controls, UI visibility and a downloaded WAV file. An isolated live R2 project on the public deployment was also downloaded and its SHA-256 digest matched the uploaded source bytes exactly; the project and assets were deleted after the smoke test.
 
 This page records what was actually tested. It does not label an untested browser, device or codec as supported.
 

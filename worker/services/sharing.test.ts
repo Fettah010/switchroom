@@ -9,6 +9,7 @@ import {
   isLinkActive,
   validateTokenShape,
 } from './sharing';
+import { createPresignedAttachmentUrl } from './r2';
 
 describe('generateShareToken', () => {
   it('issues a prefixed, 256-bit URL-safe token and a distinct SHA-256 digest', async () => {
@@ -97,5 +98,33 @@ describe('createSharePresignedGetUrl', () => {
         300,
       ),
     ).rejects.toThrow('Private audio storage is not configured');
+  });
+});
+
+describe('createPresignedAttachmentUrl', () => {
+  it('uses the development mock attachment path only for loopback origins', async () => {
+    await expect(
+      createPresignedAttachmentUrl(
+        {} as never,
+        'http://127.0.0.1:4173',
+        'asset-key',
+        'original.wav',
+        60,
+      ),
+    ).resolves.toMatch(
+      /^http:\/\/127\.0\.0\.1:4173\/api\/dev-r2-mock\/asset-key\?download=1&filename=/,
+    );
+  });
+
+  it('fails closed when production R2 signing credentials are missing', async () => {
+    await expect(
+      createPresignedAttachmentUrl(
+        {} as never,
+        'https://switchroom.ftallfettah.workers.dev',
+        'asset-key',
+        'original.wav',
+        60,
+      ),
+    ).rejects.toThrow('Private R2 download signing is not configured');
   });
 });

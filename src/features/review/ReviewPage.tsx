@@ -4,11 +4,12 @@
 // made by the Worker; this page only presents safe metadata and plays the
 // short-lived playback URLs the Worker issues after each authorization check.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Lock, Play, Pause, RefreshCw, Volume2, VolumeX, X } from 'lucide-react';
+import { Download, Lock, Play, Pause, RefreshCw, Volume2, VolumeX, X } from 'lucide-react';
 import { usePlayer } from '../../hooks/usePlayer';
 import { useWorkspace } from '../../hooks/useWorkspace';
 import {
   getShareAccess,
+  getShareDownload,
   getSharePlayback,
   sharePassword,
   ShareApiError,
@@ -112,6 +113,8 @@ export function ReviewPage({ token }: { token: string }) {
   const [unavailable, setUnavailable] = useState<{ title: string; message: string } | null>(null);
   const [passwordValue, setPasswordValue] = useState('');
   const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [downloadingRole, setDownloadingRole] = useState<AssetRole | null>(null);
 
   const refreshing = useRef<Record<AssetRole, boolean>>({ original: false, edited: false });
   const refreshTimer = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -394,6 +397,28 @@ export function ReviewPage({ token }: { token: string }) {
     setView('resolving');
     void resolveAccess();
   }, [resolveAccess]);
+
+  const handleDownload = useCallback(
+    async (role: AssetRole) => {
+      setDownloadError(null);
+      setDownloadingRole(role);
+      try {
+        const result = await getShareDownload(token, role);
+        window.location.assign(result.url);
+      } catch (err: unknown) {
+        setDownloadError(
+          err instanceof ShareApiError
+            ? err.code === 'DOWNLOADS_DISABLED'
+              ? 'Downloads are not enabled for this review.'
+              : err.message
+            : 'The download could not be started.',
+        );
+      } finally {
+        setDownloadingRole(null);
+      }
+    },
+    [token],
+  );
 
   // ------------------------------------------------------------------
   // Render
@@ -695,6 +720,33 @@ export function ReviewPage({ token }: { token: string }) {
                     ? 'Loading both tracks…'
                     : `Loading ${roleLabel(deckLoading.original ? 'original' : 'edited')}…`}
                 </span>
+              </div>
+            ) : null}
+
+            {access?.capabilities.downloads ? (
+              <div className="review-downloads" aria-label="Download audio">
+                {(['original', 'edited'] as AssetRole[]).map((role) => (
+                  <button
+                    key={role}
+                    type="button"
+                    className="secondary-btn"
+                    disabled={downloadingRole !== null}
+                    onClick={() => void handleDownload(role)}
+                  >
+                    <Download size={16} aria-hidden="true" />
+                    <span>
+                      {downloadingRole === role
+                        ? `Preparing ${roleLabel(role)}…`
+                        : `Download ${roleLabel(role)}`}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+
+            {downloadError ? (
+              <div className="player__notice" role="alert">
+                {downloadError}
               </div>
             ) : null}
 

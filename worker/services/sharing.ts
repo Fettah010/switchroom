@@ -13,6 +13,7 @@ import type {
   ShareLinkRow,
 } from '../types';
 import { QUOTA_POLICY } from '../config/quotas';
+import { sanitizeFilename } from './crypto';
 
 // Share links are bearer links: possession of the token grants listening.
 // 32 random bytes = 256 bits of entropy, URL-safe base64 encoded without padding.
@@ -456,6 +457,59 @@ export async function issuePlaybackUrl(
   return {
     url: playbackUrl,
     expiresAt: Date.now() + QUOTA_POLICY.sharePlaybackUrlTtlSeconds * 1000,
+    mimeType: asset.mime_type,
+    sizeBytes: asset.size_bytes,
+  };
+}
+
+/** Issues a short-lived attachment URL after full share and download authorization. */
+export async function issueDownloadUrl(
+  env: Env,
+  token: string,
+  grantCookie: string | null,
+  role: AssetRole,
+  origin: string,
+): Promise<PlaybackUrlResult> {
+  const access = await resolveShareAccess(env, token, grantCookie);
+  if (!access.capabilities.downloads) {
+    throw shareError('Client downloads are disabled', 'DOWNLOADS_DISABLED', 403);
+  }
+
+  const asset = await env.DB.prepare(
+    `SELECT object_key, mime_type, size_bytes, filename, status FROM audio_assets
+     WHERE project_id = ? AND role = ?`,
+  )
+    .bind(access.project.id, role)
+    .first<{
+      object_key: string;
+      mime_type: string;
+      size_bytes: number;
+      filename: string;
+      status: string;
+    }>();
+
+  if (!asset || asset.status !== 'ready') {
+    throw shareError('Asset not ready', 'PROJECT_NOT_READY', 409);
+  }
+
+  const filename = sanitizeFilename(asset.filename);
+  const { createPresignedAttachmentUrl } = await import('./r2');
+  let url: string;
+  try {
+    url = await createPresignedAttachmentUrl(
+      env,
+      origin,
+      asset.object_key,
+      filename,
+      QUOTA_POLICY.shareDownloadUrlTtlSeconds,
+    );
+  } catch {
+    throw shareError('Private audio storage is not configured', 'STORAGE_UNAVAILABLE', 503);
+  }
+
+  return {
+    url,
+    expiresAt: Date.now() + QUOTA_POLICY.shareDownloadUrlTtlSeconds * 1000,
     mimeType: asset.mime_type,
     sizeBytes: asset.size_bytes,
   };

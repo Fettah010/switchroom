@@ -72,6 +72,8 @@ export interface SharePlaybackResponse {
   sizeBytes: number;
 }
 
+export type ShareDownloadResponse = SharePlaybackResponse;
+
 export interface ShareLinkSummary {
   id: string;
   kind: 'primary' | 'invite';
@@ -136,6 +138,16 @@ export async function getSharePlayback(
 ): Promise<SharePlaybackResponse> {
   return request<SharePlaybackResponse>(
     `/api/share/${encodeURIComponent(token)}/playback/${encodeURIComponent(role)}`,
+  );
+}
+
+/** Requests a short-lived attachment URL for an authorised, ready asset role. */
+export async function getShareDownload(
+  token: string,
+  role: 'original' | 'edited',
+): Promise<ShareDownloadResponse> {
+  return request<ShareDownloadResponse>(
+    `/api/share/${encodeURIComponent(token)}/download/${encodeURIComponent(role)}`,
   );
 }
 

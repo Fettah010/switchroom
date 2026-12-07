@@ -7,7 +7,7 @@
 
 <p align="center">
   <a href="https://switchroom.ftallfettah.workers.dev">Open the live app</a> ·
-  <a href="https://github.com/Fettah010/switchroom/releases/tag/v0.7.0">v0.7.0 release</a>
+  <a href="https://github.com/Fettah010/switchroom/releases/tag/v0.8.0">v0.8.0 release</a>
 </p>
 
 <p align="center">
@@ -71,6 +71,7 @@
 - **Resumable multipart uploads:** files $\ge 50\text{ MB}$ automatically use direct-to-R2 chunked multipart uploads with bounded concurrency, retry backoff, and in-flight storage reservation.
 - **Share a review:** create public, unlisted or private invite links with expiry and revocation. Clients can play, seek and switch versions without signing in.
 - **Client feedback & voting:** clients vote for their preferred version (`Original` vs `Edited`), post timestamped comments on the comparison timeline, and participate in discussion threads with creator moderation.
+- **Creator-controlled downloads:** project owners can allow active review links to download the ready Original and Edited audio. Downloads remain server-authorized and use short-lived private R2 URLs.
 - **Use it your way:** optional GitHub or Google sign-in for creators; guest creators can manage projects through a private recovery link.
 
 ## Privacy and limits
@@ -78,7 +79,7 @@
 - Local audio is read in the browser and never sent to a server. Workspace metadata may be saved locally; audio bytes are not.
 - Cloud audio is stored under opaque object keys. Playback uses short-lived, authorized URLs; revoking a link blocks new sessions, while an already-issued URL may work until it expires (up to five minutes).
 - Codec support depends on the browser. Switchroom does not convert or transcode files. Mobile Safari and real-device touch behavior still need manual verification.
-- Password-protected links and direct track downloads are not enabled in v0.7.
+- Password-protected links are not enabled in v0.8. Creator-controlled direct track downloads are enabled for R2 projects.
 
 ## Run locally
 

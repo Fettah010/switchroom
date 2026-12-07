@@ -259,6 +259,43 @@ export async function createPresignedGetUrl(
   throw new Error('Private R2 playback signing is not configured');
 }
 
+/**
+ * Creates a short-lived presigned GET URL that requests an attachment
+ * disposition. The caller must authorize the role and project before signing.
+ */
+export async function createPresignedAttachmentUrl(
+  env: Env,
+  origin: string,
+  objectKey: string,
+  filename: string,
+  ttlSeconds = QUOTA_POLICY.shareDownloadUrlTtlSeconds,
+): Promise<string> {
+  const s3 = getS3Client(env);
+  if (s3) {
+    const endpoint = `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${s3.bucket}/${objectKey}`;
+    const url = new URL(endpoint);
+    url.searchParams.set('X-Amz-Expires', ttlSeconds.toString());
+    url.searchParams.set(
+      'response-content-disposition',
+      `attachment; filename="${filename.replace(/[\r\n"]/g, '_')}"`,
+    );
+
+    const signed = await s3.client.sign(url.toString(), {
+      method: 'GET',
+      aws: {
+        signQuery: true,
+      },
+    });
+    return signed.url;
+  }
+
+  if (isLocalDevelopmentOrigin(origin)) {
+    const params = new URLSearchParams({ download: '1', filename });
+    return `${origin}/api/dev-r2-mock/${encodeURIComponent(objectKey)}?${params.toString()}`;
+  }
+  throw new Error('Private R2 download signing is not configured');
+}
+
 export interface VerifiedHeadResult {
   exists: boolean;
   sizeBytes: number;

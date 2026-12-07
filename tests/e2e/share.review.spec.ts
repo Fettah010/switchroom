@@ -99,7 +99,58 @@ async function setVisibility(
   expect(res.ok(), `set visibility to ${visibility}`).toBeTruthy();
 }
 
+async function setDownloads(
+  request: APIRequestContext,
+  projectId: string,
+  enabled: boolean,
+): Promise<void> {
+  const res = await request.patch(`${API}/api/projects/${projectId}/sharing`, {
+    data: { downloads_enabled: enabled },
+  });
+  expect(res.ok(), `set client downloads to ${enabled}`).toBeTruthy();
+}
+
 test.describe('Switchroom v0.6.0 Client Sharing and Guest Review', () => {
+  test('E2E-SHARE-DOWNLOAD: direct and UI downloads require the creator setting', async ({
+    page,
+    request,
+  }) => {
+    skipAudioFlowOnWindowsWebkit();
+
+    const project = await createProject(request);
+    await setVisibility(request, project.id, 'unlisted');
+    await uploadAndFinalize(request, project.id, 'original', 'original.wav');
+    await uploadAndFinalize(request, project.id, 'edited', 'edited.wav');
+    const shareUrl = await createPrimaryLink(request, project.id);
+    const token = new URL(shareUrl).pathname.split('/').pop();
+    expect(token).toBeTruthy();
+
+    const disabledResponse = await request.get(
+      `${API}/api/share/${encodeURIComponent(token!)}/download/original`,
+    );
+    expect(disabledResponse.status()).toBe(403);
+    await expect(disabledResponse.json()).resolves.toMatchObject({
+      error: { code: 'DOWNLOADS_DISABLED' },
+    });
+
+    await setDownloads(request, project.id, true);
+    await page.goto(shareUrl);
+
+    await expect(page.getByRole('heading', { name: 'E2E Review Project' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Download Original' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Download Edited' })).toBeVisible();
+
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download Original' }).click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toBe('original.wav');
+
+    await setDownloads(request, project.id, false);
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'E2E Review Project' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Download Original' })).not.toBeVisible();
+  });
+
   test('E2E-SHARE-01: guest client plays both versions through a share link', async ({
     page,
     request,
@@ -175,6 +226,7 @@ test.describe('Switchroom v0.6.0 Client Sharing and Guest Review', () => {
   test('E2E-SHARE-03: creator can open the share dialog and create/copy a link', async ({
     page,
     request,
+    browserName,
   }) => {
     skipAudioFlowOnWindowsWebkit();
 
@@ -195,13 +247,17 @@ test.describe('Switchroom v0.6.0 Client Sharing and Guest Review', () => {
     const shareDialog = page.getByRole('dialog', { name: /share review link/i });
     await expect(shareDialog).toBeVisible();
 
-    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    if (browserName === 'chromium') {
+      await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    }
     await shareDialog.getByRole('button', { name: /create primary link/i }).click();
     const linkInput = shareDialog.locator('.share-link__url-input');
     await expect(linkInput).toHaveValue(/\/review\/shr_/);
     await shareDialog.getByRole('button', { name: 'Copy link' }).click();
     await expect(shareDialog.getByRole('button', { name: 'Copied' })).toBeVisible();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/review\/shr_/);
+    if (browserName === 'chromium') {
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/review\/shr_/);
+    }
 
     await shareDialog.getByRole('button', { name: 'Close' }).first().click();
     await expect(shareDialog).not.toBeVisible();

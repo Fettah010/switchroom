@@ -41,6 +41,7 @@ interface ShareForm {
   public_indexing_enabled: boolean;
   password: string | null;
   feedback_enabled: boolean;
+  downloads_enabled: boolean;
 }
 
 interface LinkForm {
@@ -149,6 +150,7 @@ export function ShareDialog({ projectId, onClose }: ShareDialogProps) {
     public_indexing_enabled: false,
     password: null,
     feedback_enabled: true,
+    downloads_enabled: false,
   });
   const [linkForm, setLinkForm] = useState<LinkForm>({ label: '', expiry: null });
 
@@ -165,6 +167,7 @@ export function ShareDialog({ projectId, onClose }: ShareDialogProps) {
         public_indexing_enabled: Boolean(data.project.public_indexing_enabled),
         password: null,
         feedback_enabled: data.project.feedback_enabled !== false,
+        downloads_enabled: data.project.downloads_enabled === true,
       });
       setLinkForm({ label: '', expiry: null });
     })();
@@ -191,10 +194,12 @@ export function ShareDialog({ projectId, onClose }: ShareDialogProps) {
   const hasUnsaved = useCallback((): boolean => {
     if (!data) return false;
     const currentFeedback = data.project.feedback_enabled !== false;
+    const currentDownloads = data.project.downloads_enabled === true;
     return (
       settings.visibility !== data.project.visibility ||
       settings.public_indexing_enabled !== data.project.public_indexing_enabled ||
       settings.feedback_enabled !== currentFeedback ||
+      settings.downloads_enabled !== currentDownloads ||
       settings.password !== null
     );
   }, [data, settings]);
@@ -213,6 +218,10 @@ export function ShareDialog({ projectId, onClose }: ShareDialogProps) {
     const currentFeedback = data.project.feedback_enabled !== false;
     if (settings.feedback_enabled !== currentFeedback) {
       updates.feedback_enabled = settings.feedback_enabled;
+    }
+    const currentDownloads = data.project.downloads_enabled === true;
+    if (settings.downloads_enabled !== currentDownloads) {
+      updates.downloads_enabled = settings.downloads_enabled;
     }
     if (settings.password !== null) {
       updates.password = settings.password === '' ? null : settings.password;
@@ -406,6 +415,23 @@ export function ShareDialog({ projectId, onClose }: ShareDialogProps) {
             <p className="field-hint">
               When enabled, clients can vote for their preferred version and leave timestamped
               comments.
+            </p>
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">
+              <input
+                type="checkbox"
+                checked={settings.downloads_enabled}
+                onChange={(e) => {
+                  setSettings((prev) => ({ ...prev, downloads_enabled: e.target.checked }));
+                }}
+              />{' '}
+              Allow client downloads
+            </label>
+            <p className="field-hint">
+              When enabled, clients with an active link can download the ready Original and Edited
+              files. Downloads are off by default.
             </p>
           </div>
 

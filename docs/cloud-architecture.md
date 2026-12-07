@@ -124,5 +124,5 @@ GOOGLE_CLIENT_SECRET=""
 - **Explicitly Excluded (Scheduled for v0.6–v0.9):**
   - NO client sharing (`/api/share/*`) or public links (v0.6).
   - NO comments, replies, or client preference votes (v0.7).
-  - NO client download interface or multipart chunked upload (v0.8).
+  - NO external Google Drive / Dropbox storage destinations or password-protected links (v0.8+).
   - NO scheduled Cron purges or Turnstile bot gates (v0.9).

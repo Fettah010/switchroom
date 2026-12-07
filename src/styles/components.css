@@ -3866,6 +3866,19 @@
   width: 100%;
 }
 
+.review-downloads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) 0;
+}
+
+.review-downloads .secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 @media (max-width: 560px) {
   .review-shell {
     width: min(100%, 560px);

@@ -2,6 +2,36 @@
 
 All notable changes to Switchroom are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.8.0] — 2026-12-07
+
+### Added
+
+- **Creator-controlled client downloads:** project owners can enable one project-level download permission from sharing settings.
+- **Authorized Original and Edited downloads:** clients receive download controls only when the effective share capability allows downloads.
+- **Short-lived private R2 attachment URLs:** download requests re-run full share authorization and issue an object-specific attachment URL with a one-minute target lifetime.
+- **Safe attachment filenames:** downloaded filenames are sanitized before becoming `Content-Disposition` headers.
+
+### Preserved
+
+- Google Drive and Dropbox destination integrations remain deferred until provider feasibility and OAuth security gates pass.
+- Password-protected sharing remains disabled.
+- Existing R2 projects, playback URLs, multipart uploads, feedback, sharing and local workspaces remain unchanged.
+
+### Security
+
+- Downloads are denied by default and cannot be enabled by forged client UI state.
+- Revocation, link/project expiry, deletion and password requirements continue to block new download authorization.
+- Audio bytes are never buffered by the Worker and provider credentials/public provider URLs are not introduced.
+
+### Verified
+
+- 278 Vitest unit/component tests pass across 30 files.
+- 54 Chromium E2E tests pass in the serialized release gate.
+- 54 Firefox E2E tests pass.
+- WebKit: 13 applicable tests pass and 41 audio-dependent tests skip on Windows with the documented WAV limitation.
+- Production build, local preview smoke and live public deployment smoke pass.
+- A temporary live R2 project verified that downloaded Original bytes exactly match the uploaded source bytes, then was deleted.
+
 ## [0.7.0] — 2026-11-20
 
 ### Added

@@ -31,6 +31,9 @@ export function generateOpaqueId(prefix = 'proj'): string {
 export function sanitizeFilename(filename: string): string {
   // Strip path traversal and control characters
   const base = filename.replace(/^.*[/\\]/, '');
-  const clean = base.replace(/[^\w.\-\s]/g, '_').trim();
+  const clean = base
+    .replace(/[\r\n"]/g, '')
+    .replace(/[^\p{L}\p{N}_. -]/gu, '_')
+    .trim();
   return clean.slice(0, 180) || 'unnamed-audio';
 }

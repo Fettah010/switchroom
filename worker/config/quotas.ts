@@ -31,6 +31,8 @@ export interface QuotaPolicy {
   playbackUrlTtlSeconds: number;
   /** Share playback presigned URL lifetime in seconds (5 minutes target). */
   sharePlaybackUrlTtlSeconds: number;
+  /** Share download presigned URL lifetime in seconds (short-lived attachment). */
+  shareDownloadUrlTtlSeconds: number;
 }
 
 export const QUOTA_POLICY: QuotaPolicy = {
@@ -48,6 +50,7 @@ export const QUOTA_POLICY: QuotaPolicy = {
   uploadUrlTtlSeconds: 1800, // 30 minutes
   playbackUrlTtlSeconds: 3600, // 1 hour
   sharePlaybackUrlTtlSeconds: 300, // 5 minutes
+  shareDownloadUrlTtlSeconds: 60, // 1 minute
 };
 
 export const ALLOWED_RETENTION_DAYS: readonly RetentionDays[] = [1, 7, 14, 30, 60, 90];

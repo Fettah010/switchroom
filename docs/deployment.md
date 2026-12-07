@@ -4,7 +4,7 @@ Switchroom deploys as a React single-page app and Hono API on Cloudflare Workers
 
 ## Current deployment
 
-The production Worker is `switchroom` at <https://switchroom.ftallfettah.workers.dev>. v0.6.0 is live as Worker version `17f1fad7-003b-4f29-b356-f82fcc014bdc` (deployed November 19, 2026). D1 migration `0002_v0.6.0_sharing.sql`, R2 signing secrets and the exact-origin CORS policy are applied. Production smoke, guest browser playback, R2 upload and revocation checks passed November 19, 2026.
+The production Worker is `switchroom` at <https://switchroom.ftallfettah.workers.dev>. v0.8.0 was deployed December 7, 2026 as Worker version `652dafb9-ea12-4c99-ae39-473c19711083`. No new D1 migration is required. R2 signing secrets and the exact-origin CORS policy remain applied. Live health, preview, public smoke and a temporary R2 download-byte verification passed.
 
 ## Prerequisites
 
@@ -135,6 +135,20 @@ An example job body, if a workflow is added later:
 ```
 
 This snippet is documentation, not a committed workflow. Do not add it until the secrets exist and the repository's branch protection is configured.
+
+## v0.8.0 download verification
+
+Before deployment, verify that:
+
+- `downloads_enabled` defaults to `0` for new projects.
+- The owner sharing dialog can enable and disable downloads.
+- A direct download request fails with `403 DOWNLOADS_DISABLED` when disabled.
+- An enabled request re-runs share, link, project, ready-asset and password authorization.
+- R2 returns private, object-specific attachment URLs with a one-minute target lifetime.
+- The response and signed URL use safe filenames and `no-store` caching.
+- Revoking or expiring a link prevents new download URLs.
+
+Google Drive and Dropbox integrations are not part of v0.8.0 and must not be exposed or configured as storage destinations until their separate OAuth and provider-contract gates pass.
 
 ## Rollback
 

@@ -41,5 +41,6 @@ describe('worker crypto service', () => {
     expect(sanitizeFilename('../../../etc/passwd')).toBe('passwd');
     expect(sanitizeFilename('')).toBe('unnamed-audio');
     expect(sanitizeFilename('valid-name_01.mp3')).toBe('valid-name_01.mp3');
+    expect(sanitizeFilename('bad\r\nname".wav')).toBe('badname.wav');
   });
 });
