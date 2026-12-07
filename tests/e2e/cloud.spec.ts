@@ -13,10 +13,10 @@ test.describe('Switchroom v0.5.0 Private Cloud Projects and Creator Accounts', (
   }) => {
     skipAudioFlowOnWindowsWebkit();
 
-    // Verify local-only badge is prominently displayed
+    // Verify the truthful local-first badge is prominently displayed
     const localBadge = page.locator('.local-badge');
     await expect(localBadge).toBeVisible();
-    await expect(localBadge).toContainText('Local-only');
+    await expect(localBadge).toContainText('Local-first');
 
     // Create a local comparison
     await page.getByRole('button', { name: /new comparison/i }).click();

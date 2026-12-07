@@ -9,6 +9,7 @@ export function HomePage() {
   const {
     recentWorkspaces,
     storageError,
+    persistenceMode,
     createWorkspace,
     openWorkspace,
     exportManifest,
@@ -83,6 +84,7 @@ export function HomePage() {
       <RecentWorkspaces
         workspaces={recentWorkspaces}
         storageError={storageError}
+        persistenceMode={persistenceMode}
         onOpen={openWorkspace}
         onExport={exportManifest}
         onDelete={deleteWorkspace}

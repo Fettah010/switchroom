@@ -7,7 +7,8 @@ import { formatTime } from '../../audio/timeFormatting';
 import { usePlayer } from '../../hooks/usePlayer';
 import type { WaveformService } from '../../waveform/waveformTypes';
 import type { MediaDescriptor } from '../../workspaces/workspaceTypes';
-import { setLoadedFile } from '../../audio/mediaFileRegistry';
+import { getLoadedFile, setLoadedFile } from '../../audio/mediaFileRegistry';
+import type { AudioSource } from '../../app/providers/workspaceContext';
 
 const SLOT_COPY: Record<
   AudioVersion,
@@ -30,6 +31,7 @@ const SLOT_COPY: Record<
 export function AudioFileSlot({
   version,
   waveformService,
+  source = null,
   readOnly = false,
   savedDescriptor = null,
   onFileLoaded,
@@ -37,6 +39,7 @@ export function AudioFileSlot({
 }: {
   version: AudioVersion;
   waveformService?: WaveformService;
+  source?: AudioSource | null;
   readOnly?: boolean;
   savedDescriptor?: MediaDescriptor | null;
   onFileLoaded?: (file: File) => void;
@@ -47,6 +50,7 @@ export function AudioFileSlot({
   const copy = SLOT_COPY[version];
   const inputRef = useRef<HTMLInputElement>(null);
   const replaceRef = useRef<HTMLButtonElement>(null);
+  const analyzedFileRef = useRef<File | null>(null);
   const hadFile = useRef(Boolean(info.fileName));
   const dragDepth = useRef(0);
   const [isDragging, setIsDragging] = useState(false);
@@ -69,6 +73,17 @@ export function AudioFileSlot({
 
     hadFile.current = hasFile;
   }, [info.fileName]);
+
+  useEffect(() => {
+    if (source !== 'local' || !waveformService) {
+      return;
+    }
+    const file = getLoadedFile(version);
+    if (file && file !== analyzedFileRef.current) {
+      waveformService.loadFile(file);
+      analyzedFileRef.current = file;
+    }
+  }, [source, version, waveformService]);
 
   function chooseFiles(files: FileList | null): void {
     if (readOnly) return;
@@ -106,6 +121,7 @@ export function AudioFileSlot({
 
     if (waveformService) {
       waveformService.loadFile(result.ok ? file : null);
+      analyzedFileRef.current = result.ok ? file : null;
     }
 
     if (result.ok) {
@@ -161,6 +177,7 @@ export function AudioFileSlot({
 
     if (waveformService) {
       waveformService.loadFile(null);
+      analyzedFileRef.current = null;
     }
 
     if (onFileRemoved) {
@@ -341,7 +358,7 @@ export function AudioFileSlot({
           {!errorMessage && info.ready && (
             <p className="slot__ready">
               <Check size={14} aria-hidden="true" />
-              Loaded locally. Nothing was uploaded.
+              Loaded in this browser.
             </p>
           )}
 
@@ -376,7 +393,17 @@ export function AudioFileSlot({
         </p>
       )}
 
-      <p className="slot__privacy">Read in this tab only. Never uploaded.</p>
+      <p className="slot__privacy">
+        {source === 'cloud'
+          ? 'Streaming from a private cloud project.'
+          : source === 'unavailable'
+            ? 'Audio source unavailable. Re-select or reopen the recording.'
+            : source === 'local'
+              ? 'Loaded in this browser. Uploads require Save to cloud.'
+              : savedDescriptor
+                ? 'Workspace metadata is saved; select this audio file again to compare.'
+                : 'Choose audio in this browser. Uploads require Save to cloud.'}
+      </p>
     </motion.article>
   );
 }

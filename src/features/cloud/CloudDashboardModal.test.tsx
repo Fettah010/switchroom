@@ -6,6 +6,9 @@ import { PreferencesProvider } from '../../app/providers/PreferencesProvider';
 import { WorkspaceProvider } from '../../app/providers/WorkspaceProvider';
 import { PlayerProvider } from '../../app/providers/PlayerProvider';
 import { InMemoryWorkspaceRepository } from '../../workspaces/inMemoryWorkspaceRepository';
+import { ABAudioEngine } from '../../audio/ABAudioEngine';
+import { FakeAudioHost } from '../../test/fakeAudioHost';
+import { WorkspaceEditor } from '../workspace/WorkspaceEditor';
 import * as cloudApi from '../../lib/api/cloudApi';
 import * as feedbackApi from '../../lib/api/feedbackApi';
 import type { CloudProject } from './cloudTypes';
@@ -139,14 +142,17 @@ describe('CloudDashboardModal', () => {
     vi.mocked(cloudApi.listBatchProjects).mockResolvedValue(mockProjects);
   });
 
-  function renderModal(onClose = vi.fn()) {
+  function renderModal(onClose = vi.fn(), host = new FakeAudioHost()) {
     const repo = new InMemoryWorkspaceRepository();
     return render(
-      <PlayerProvider>
+      <PlayerProvider engine={new ABAudioEngine({ host })}>
         <PreferencesProvider>
           <WorkspaceProvider customRepository={repo}>
             <CloudProjectProvider>
-              <CloudDashboardModal isOpen={true} onClose={onClose} />
+              <>
+                <WorkspaceEditor />
+                <CloudDashboardModal isOpen={true} onClose={onClose} />
+              </>
             </CloudProjectProvider>
           </WorkspaceProvider>
         </PreferencesProvider>
@@ -160,11 +166,28 @@ describe('CloudDashboardModal', () => {
     await waitFor(() => {
       expect(screen.getByText('Acoustic Master V1')).toBeDefined();
     });
-
     expect(screen.getByText('ready')).toBeDefined();
     expect(screen.getByText('Unfinished Comparison')).toBeDefined();
     expect(screen.getByText('draft')).toBeDefined();
     expect(screen.getAllByText(/orig\.wav/).length).toBeGreaterThan(0);
+  });
+
+  it('shows a cloud-list request failure with an explicit retry', async () => {
+    vi.mocked(cloudApi.listBatchProjects).mockRejectedValueOnce(
+      new Error('temporary list failure'),
+    );
+    renderModal();
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Cloud projects could not be loaded: temporary list failure/i),
+      ).toBeDefined();
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Acoustic Master V1')).toBeDefined();
+    });
   });
 
   it('displays storage quota meter and vote counts in project cards', async () => {
@@ -187,7 +210,6 @@ describe('CloudDashboardModal', () => {
     await waitFor(() => {
       expect(screen.getByText(/2 comments/i)).toBeDefined();
     });
-
     const toggleBtn = screen.getByRole('button', {
       name: /toggle comments for acoustic master v1/i,
     });
@@ -201,6 +223,26 @@ describe('CloudDashboardModal', () => {
       expect(screen.getByText('Engineer Alice')).toBeDefined();
       expect(screen.getByText(/: Added a \+1\.5dB bell at 60Hz\./i)).toBeDefined();
     });
+  });
+
+  it('does not present a failed comments request as an empty result and allows retry', async () => {
+    vi.mocked(feedbackApi.listProjectComments)
+      .mockRejectedValueOnce(new Error('temporary request failure'))
+      .mockResolvedValueOnce({ comments: [], totalCount: 0 });
+    renderModal();
+
+    await waitFor(() => expect(screen.getByText(/2 comments/i)).toBeDefined());
+    fireEvent.click(
+      screen.getByRole('button', { name: /toggle comments for acoustic master v1/i }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/Could not load comments: temporary request failure/i)).toBeDefined();
+    });
+    expect(screen.queryByText('No comments posted yet.')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(screen.getByText('No comments posted yet.')).toBeDefined());
   });
 
   it('allows deleting a project with confirmation', async () => {
@@ -221,8 +263,11 @@ describe('CloudDashboardModal', () => {
   });
 
   it('allows opening a ready project in the editor', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('waveform fetch is not mocked')));
     const onClose = vi.fn();
-    renderModal(onClose);
+    const host = new FakeAudioHost();
+    host.filesByUrl.set('https://mock-r2/audio.wav', { name: 'track.wav', duration: 2 });
+    renderModal(onClose, host);
 
     await waitFor(() => {
       expect(screen.getByText('Acoustic Master V1')).toBeDefined();
@@ -238,6 +283,9 @@ describe('CloudDashboardModal', () => {
     await waitFor(() => {
       expect(cloudApi.getPlaybackInfo).toHaveBeenCalled();
       expect(onClose).toHaveBeenCalled();
+      expect(screen.getByText(/Private cloud playback/i)).toBeDefined();
+      expect(screen.getAllByText(/Streaming from a private cloud project/i)).toHaveLength(2);
     });
+    vi.unstubAllGlobals();
   });
 });

@@ -7,7 +7,7 @@
 
 <p align="center">
   <a href="https://switchroom.ftallfettah.workers.dev">Open the live app</a> ·
-  <a href="https://github.com/Fettah010/switchroom/releases/tag/v0.7.0">v0.7.0 release</a>
+  <a href="https://github.com/Fettah010/switchroom/releases/tag/v0.7.5">v0.7.5 release</a>
 </p>
 
 <p align="center">
@@ -66,7 +66,7 @@
 
 ## What it does
 
-- **Compare locally:** load WAV, MP3, FLAC, AAC or M4A files. One playhead keeps both versions aligned; switch mid-play with an adjustable 80–600 ms crossfade.
+- **Compare locally or from cloud:** load WAV, MP3, FLAC, AAC or M4A files. One playhead keeps both versions aligned; switch mid-play with an adjustable 80–600 ms crossfade. Cloud projects stream from private storage.
 - **Save when you choose:** upload a comparison to a private Cloudflare R2 project. Local playback never uploads files automatically.
 - **Resumable multipart uploads:** files $\ge 50\text{ MB}$ automatically use direct-to-R2 chunked multipart uploads with bounded concurrency, retry backoff, and in-flight storage reservation.
 - **Share a review:** create public, unlisted or private invite links with expiry and revocation. Clients can play, seek and switch versions without signing in.
@@ -75,7 +75,8 @@
 
 ## Privacy and limits
 
-- Local audio is read in the browser and never sent to a server. Workspace metadata may be saved locally; audio bytes are not.
+- Local audio is read in the browser and is not uploaded unless you explicitly save a cloud copy. Local workspace metadata stays on this device; when browser storage is unavailable, the workspace lasts only for the current session.
+- Cloud projects stream audio into the browser through short-lived, authorized URLs. Local metadata and cloud project state are not continuously synchronized.
 - Cloud audio is stored under opaque object keys. Playback uses short-lived, authorized URLs; revoking a link blocks new sessions, while an already-issued URL may work until it expires (up to five minutes).
 - Codec support depends on the browser. Switchroom does not convert or transcode files. Mobile Safari and real-device touch behavior still need manual verification.
 - Password-protected links and direct track downloads are not enabled in v0.7.
@@ -104,6 +105,7 @@ To smoke-test a deployed app, set `SMOKE_URL` to its URL before `npm run smoke`.
 
 - [Local development](docs/local-development.md) · [Deployment](docs/deployment.md) · [Browser support](docs/browser-support.md)
 - [Audio engine](docs/audio-engine.md) · [Waveforms](docs/waveform.md) · [Cloud architecture](docs/cloud-architecture.md)
+- [Implemented plans](docs/)
 - [All releases](CHANGELOG.md)
 
 ## License

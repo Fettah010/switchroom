@@ -8,6 +8,7 @@ import {
 } from './workspaceValidation';
 
 export class InMemoryWorkspaceRepository implements LocalWorkspaceRepository {
+  readonly persistenceMode = 'session' as const;
   private records = new Map<string, WorkspaceRecord>();
 
   async listRecent(limit?: number): Promise<WorkspaceRecord[]> {

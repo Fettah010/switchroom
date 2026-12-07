@@ -11,6 +11,8 @@ import type {
   PresentationLayout,
   WorkspaceRecord,
 } from '../../workspaces/workspaceTypes';
+import type { AudioSources } from '../../app/providers/workspaceContext';
+import type { CloudPlaybackSources } from '../cloud/cloudTypes';
 
 const slotContainerVariants = {
   hidden: { opacity: 0 },
@@ -24,11 +26,15 @@ export function ComparisonWorkspace({
   workspace,
   layout = 'standard',
   readOnly = false,
+  audioSources = { original: null, edited: null },
+  cloudPlaybackSources = null,
   onMediaChanged,
 }: {
   workspace?: WorkspaceRecord | null;
   layout?: PresentationLayout;
   readOnly?: boolean;
+  audioSources?: AudioSources;
+  cloudPlaybackSources?: CloudPlaybackSources | null;
   onMediaChanged?: (version: AudioVersion, file: File | null) => void;
 }) {
   const [originalService] = useState(() => new WaveformServiceImpl({ version: 'original' }));
@@ -52,6 +58,25 @@ export function ComparisonWorkspace({
 
   const activeLayout = layout ?? workspace?.presentationLayout ?? 'standard';
 
+  useEffect(() => {
+    for (const version of ['original', 'edited'] as const) {
+      if (audioSources[version] === 'cloud') {
+        const source = cloudPlaybackSources?.[version];
+        if (source) {
+          const { playbackUrl, filename, ...metadata } = source;
+          const remoteSource = {
+            url: playbackUrl,
+            fileName: filename,
+            ...metadata,
+          };
+          (version === 'original' ? originalService : editedService).loadRemote(remoteSource);
+        }
+      } else if (audioSources[version] === null) {
+        (version === 'original' ? originalService : editedService).loadFile(null);
+      }
+    }
+  }, [audioSources, cloudPlaybackSources, originalService, editedService]);
+
   return (
     <section
       className={`workspace workspace--${activeLayout}`}
@@ -72,8 +97,18 @@ export function ComparisonWorkspace({
         <p className="privacy-line">
           <LockKeyhole size={14} strokeWidth={1.75} aria-hidden="true" />
           <span>
-            <strong>Local-only listening.</strong> Your audio stays in this browser. Switchroom does
-            not upload or store your files.
+            {audioSources.original === 'cloud' || audioSources.edited === 'cloud' ? (
+              <>
+                <strong>Private cloud playback.</strong> Cloud tracks stream from your private
+                project. Workspace details stay in this browser and are not synced to cloud
+                metadata.
+              </>
+            ) : (
+              <>
+                <strong>Local-first listening.</strong> Audio stays in this browser unless you
+                choose Save to cloud.
+              </>
+            )}
           </span>
         </p>
       </Reveal>
@@ -87,6 +122,7 @@ export function ComparisonWorkspace({
         <AudioFileSlot
           version="original"
           waveformService={originalService}
+          source={audioSources.original}
           readOnly={readOnly}
           savedDescriptor={workspace?.originalMedia}
           onFileLoaded={(file) => onMediaChanged?.('original', file)}
@@ -95,6 +131,7 @@ export function ComparisonWorkspace({
         <AudioFileSlot
           version="edited"
           waveformService={editedService}
+          source={audioSources.edited}
           readOnly={readOnly}
           savedDescriptor={workspace?.editedMedia}
           onFileLoaded={(file) => onMediaChanged?.('edited', file)}
@@ -104,13 +141,17 @@ export function ComparisonWorkspace({
 
       <Reveal className="player-and-waveform" viewport={false}>
         <PlayerSurface />
-        <ComparisonWaveform original={originalService} edited={editedService} />
+        <ComparisonWaveform
+          original={originalService}
+          edited={editedService}
+          layout={activeLayout}
+        />
       </Reveal>
 
       <Reveal className="workspace__footnote" viewport duration={320}>
         <p>
-          Comparisons are local: audio files are read in this browser session only and never
-          uploaded. Workspace settings and presentation preferences are saved in this browser.
+          Workspace metadata is stored separately in this browser. Audio is uploaded only when you
+          explicitly choose Save to cloud; a cloud copy does not sync workspace edits.
         </p>
         <p>
           Actual codec support depends on your browser and on the codec stored inside the file. AAC

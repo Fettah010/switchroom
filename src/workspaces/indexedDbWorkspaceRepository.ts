@@ -159,6 +159,8 @@ export class IndexedDbConnection {
 }
 
 export class IndexedDbWorkspaceRepository implements LocalWorkspaceRepository {
+  readonly persistenceMode = 'persistent' as const;
+
   constructor(private connection = IndexedDbConnection.getDefault()) {}
 
   async listRecent(limit?: number): Promise<WorkspaceRecord[]> {

@@ -4,10 +4,12 @@ import type { SaveStatus } from '../../app/providers/workspaceContext';
 export function WorkspaceSaveStatus({
   status,
   error,
+  persistenceMode,
   onRetry,
 }: {
   status: SaveStatus;
   error: string | null;
+  persistenceMode: 'persistent' | 'session';
   onRetry?: () => void;
 }) {
   return (
@@ -27,7 +29,9 @@ export function WorkspaceSaveStatus({
       {status === 'saved' && (
         <>
           <Check size={14} className="save-status__icon" aria-hidden="true" />
-          <span>Saved locally</span>
+          <span>
+            {persistenceMode === 'persistent' ? 'Saved on this device' : 'Saved for this session'}
+          </span>
         </>
       )}
 
@@ -41,7 +45,7 @@ export function WorkspaceSaveStatus({
       {status === 'error' && (
         <>
           <AlertTriangle size={14} className="save-status__error-icon" aria-hidden="true" />
-          <span title={error ?? undefined}>Could not save locally</span>
+          <span title={error ?? undefined}>Could not save workspace</span>
           {onRetry && (
             <button
               type="button"

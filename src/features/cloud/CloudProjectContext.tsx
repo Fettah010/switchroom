@@ -1,7 +1,12 @@
 // Cloud Project State & Context for Switchroom v0.5.0
 
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import type { AuthProvidersInfo, AuthUserInfo, CloudProject } from './cloudTypes';
+import type {
+  AuthProvidersInfo,
+  AuthUserInfo,
+  CloudPlaybackSources,
+  CloudProject,
+} from './cloudTypes';
 import {
   claimGuestProject,
   deleteCloudProject,
@@ -23,7 +28,7 @@ import { CloudProjectContext } from './cloudProjectContextDef';
 
 export function CloudProjectProvider({ children }: { children: ReactNode }) {
   const { engine } = usePlayer();
-  const { createWorkspace, updateActiveWorkspace } = useWorkspace();
+  const { createWorkspace, updateActiveWorkspace, setAudioSource } = useWorkspace();
 
   const [user, setUser] = useState<AuthUserInfo | null>(null);
   const [isUserLoading, setIsUserLoading] = useState(true);
@@ -36,12 +41,17 @@ export function CloudProjectProvider({ children }: { children: ReactNode }) {
 
   const [projects, setProjects] = useState<CloudProject[]>([]);
   const [isLoadingProjects, setIsLoadingProjects] = useState(false);
+  const [projectsError, setProjectsError] = useState<string | null>(null);
+  const [cloudPlaybackSources, setCloudPlaybackSources] = useState<CloudPlaybackSources | null>(
+    null,
+  );
   const [isCloudSaveOpen, setIsCloudSaveOpen] = useState(false);
   const [isDashboardOpen, setIsDashboardOpen] = useState(false);
 
   // 1. Fetch projects (account projects or guest local index)
   const refreshProjects = useCallback(async () => {
     setIsLoadingProjects(true);
+    setProjectsError(null);
     try {
       if (user) {
         const list = await listUserProjects();
@@ -57,7 +67,7 @@ export function CloudProjectProvider({ children }: { children: ReactNode }) {
         }
       }
     } catch (err) {
-      console.warn('Failed to refresh cloud projects:', err);
+      setProjectsError(err instanceof Error ? err.message : 'Could not load cloud projects.');
     } finally {
       setIsLoadingProjects(false);
     }
@@ -87,8 +97,10 @@ export function CloudProjectProvider({ children }: { children: ReactNode }) {
               if (active) setProjects(list);
             }
           }
-        } catch {
-          // ignore initial fetch error
+        } catch (err) {
+          if (active) {
+            setProjectsError(err instanceof Error ? err.message : 'Could not load cloud projects.');
+          }
         } finally {
           if (active) setIsLoadingProjects(false);
         }
@@ -126,7 +138,7 @@ export function CloudProjectProvider({ children }: { children: ReactNode }) {
       const originalInfo = await getPlaybackInfo(project.id, 'original');
       const editedInfo = await getPlaybackInfo(project.id, 'edited');
 
-      await createWorkspace();
+      const workspace = await createWorkspace();
 
       updateActiveWorkspace({
         title: project.title,
@@ -149,9 +161,32 @@ export function CloudProjectProvider({ children }: { children: ReactNode }) {
         editedInfo.sizeBytes,
       );
 
+      setAudioSource('original', 'cloud');
+      setAudioSource('edited', 'cloud');
+      setCloudPlaybackSources({
+        workspaceId: workspace.id,
+        original: {
+          playbackUrl: originalInfo.playbackUrl,
+          filename: originalInfo.filename,
+          mimeType: originalInfo.mimeType,
+          sizeBytes: originalInfo.sizeBytes,
+          durationSeconds: project.assets.original?.duration_ms
+            ? project.assets.original.duration_ms / 1000
+            : null,
+        },
+        edited: {
+          playbackUrl: editedInfo.playbackUrl,
+          filename: editedInfo.filename,
+          mimeType: editedInfo.mimeType,
+          sizeBytes: editedInfo.sizeBytes,
+          durationSeconds: project.assets.edited?.duration_ms
+            ? project.assets.edited.duration_ms / 1000
+            : null,
+        },
+      });
       setIsDashboardOpen(false);
     },
-    [engine, createWorkspace, updateActiveWorkspace],
+    [engine, createWorkspace, updateActiveWorkspace, setAudioSource],
   );
 
   // 6. Restore guest access from secret capability link (#owner=<secret>&project=<id>)
@@ -178,6 +213,8 @@ export function CloudProjectProvider({ children }: { children: ReactNode }) {
         authProviders,
         projects,
         isLoadingProjects,
+        projectsError,
+        cloudPlaybackSources,
         isCloudSaveOpen,
         setIsCloudSaveOpen,
         isDashboardOpen,

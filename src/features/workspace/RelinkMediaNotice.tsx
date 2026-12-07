@@ -27,8 +27,8 @@ export function RelinkMediaNotice({
         <div>
           <h3 className="relink-notice__title">Audio files must be selected again</h3>
           <p className="relink-notice__desc">
-            Switchroom saves metadata locally, but your audio recordings never leave your device.
-            Please reselect the audio files below to resume comparison playback.
+            Workspace metadata is saved in this browser, but audio files are not included. Select
+            the recordings below to resume comparison playback.
           </p>
         </div>
       </div>

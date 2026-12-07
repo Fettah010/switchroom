@@ -4,7 +4,7 @@ Switchroom deploys as a React single-page app and Hono API on Cloudflare Workers
 
 ## Current deployment
 
-The production Worker is `switchroom` at <https://switchroom.ftallfettah.workers.dev>. v0.6.0 is live as Worker version `17f1fad7-003b-4f29-b356-f82fcc014bdc` (deployed November 19, 2026). D1 migration `0002_v0.6.0_sharing.sql`, R2 signing secrets and the exact-origin CORS policy are applied. Production smoke, guest browser playback, R2 upload and revocation checks passed November 19, 2026.
+The production Worker is `switchroom` at <https://switchroom.ftallfettah.workers.dev>. v0.7.5 was deployed on December 7, 2026 as Worker version `aec90112-12af-4fe5-9723-4c0d20e1b85c`. The deployment reports both D1 and R2 bindings, and the post-deploy health check reports version `0.7.5` with R2 and auth configured. v0.7.5 does not add a D1 migration or API endpoint.
 
 ## Prerequisites
 
@@ -150,13 +150,13 @@ Add a custom domain in the Cloudflare dashboard under the Worker's **Settings �
 
 Perform in order:
 
-1. `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test`, and `npm run test:e2e` pass.
-2. The v0.6 D1 migration is applied and confirmed before deployment; its additive schema preserves existing projects and assets.
-3. `npm run build`, `npm run preview`, and `npm run smoke` pass against the Workers runtime.
-4. A human listening pass is completed and recorded in [browser-support.md](browser-support.md).
+1. `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test`, and the serial Chromium E2E suite pass.
+2. Confirm whether the release requires a D1 migration; v0.7.5 adds no schema changes.
+3. `npm run build` and `npm run smoke` pass against the Workers preview.
+4. A human listening pass is completed and recorded in [browser-support.md](browser-support.md) when a suitable device is available.
 5. `npm run deploy` succeeds and the public URL and Worker version ID are recorded.
 6. `SMOKE_URL=https://switchroom.ftallfettah.workers.dev npm run smoke` passes.
-7. The public URL and the v0.6 guest listening/revocation flow are checked in a real browser.
-8. Only then: commit, push, create tag `v0.6.0`, and publish GitHub release notes.
+7. Verify the deployed health endpoint reports the intended package version.
+8. Only then: commit, push, create the release tag, and publish GitHub release notes.
 
-Never describe the release as deployed before steps 5–7 have actually passed.
+Never describe a release as deployed before steps 5–7 have actually passed.

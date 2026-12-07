@@ -15,7 +15,8 @@ import { RangeControl } from '../../components/ui/RangeControl';
 import { MIN_CROSSFADE_MS, MAX_CROSSFADE_MS } from '../../audio/crossfade';
 
 export function WorkspaceMetadataEditor({ workspace }: { workspace: WorkspaceRecord }) {
-  const { updateActiveWorkspace, saveStatus, saveError, saveActiveWorkspaceNow } = useWorkspace();
+  const { updateActiveWorkspace, saveStatus, saveError, persistenceMode, saveActiveWorkspaceNow } =
+    useWorkspace();
   const [isExpanded, setIsExpanded] = useState(false);
   const [newLabelInput, setNewLabelInput] = useState('');
 
@@ -89,6 +90,7 @@ export function WorkspaceMetadataEditor({ workspace }: { workspace: WorkspaceRec
           <WorkspaceSaveStatus
             status={saveStatus}
             error={saveError}
+            persistenceMode={persistenceMode}
             onRetry={saveActiveWorkspaceNow}
           />
 
@@ -110,6 +112,9 @@ export function WorkspaceMetadataEditor({ workspace }: { workspace: WorkspaceRec
           </button>
         </div>
       </div>
+      <p className="metadata-editor__persistence-note">
+        Workspace details are stored separately from cloud projects and are not synced to them.
+      </p>
 
       <div
         id="metadata-editor-details"

@@ -51,6 +51,7 @@ export function CloudDashboardModal({ isOpen, onClose }: { isOpen: boolean; onCl
     user,
     projects,
     isLoadingProjects,
+    projectsError,
     refreshProjects,
     deleteProject,
     claimProject,
@@ -68,6 +69,7 @@ export function CloudDashboardModal({ isOpen, onClose }: { isOpen: boolean; onCl
   const [userStorage, setUserStorage] = useState<StorageUsageSummary | null>(null);
   const [expandedCommentsId, setExpandedCommentsId] = useState<string | null>(null);
   const [commentsMap, setCommentsMap] = useState<Record<string, CommentItem[]>>({});
+  const [commentsErrors, setCommentsErrors] = useState<Record<string, string>>({});
   const [loadingCommentsId, setLoadingCommentsId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -130,22 +132,34 @@ export function CloudDashboardModal({ isOpen, onClose }: { isOpen: boolean; onCl
     }
   };
 
+  const loadComments = async (projectId: string) => {
+    setLoadingCommentsId(projectId);
+    setCommentsErrors((prev) => {
+      const next = { ...prev };
+      delete next[projectId];
+      return next;
+    });
+    try {
+      const res = await listProjectComments(projectId);
+      setCommentsMap((prev) => ({ ...prev, [projectId]: res.comments }));
+    } catch (err) {
+      setCommentsErrors((prev) => ({
+        ...prev,
+        [projectId]: err instanceof Error ? err.message : 'Could not load comments.',
+      }));
+    } finally {
+      setLoadingCommentsId(null);
+    }
+  };
+
   const toggleComments = async (projectId: string) => {
     if (expandedCommentsId === projectId) {
       setExpandedCommentsId(null);
       return;
     }
     setExpandedCommentsId(projectId);
-    if (!commentsMap[projectId]) {
-      setLoadingCommentsId(projectId);
-      try {
-        const res = await listProjectComments(projectId);
-        setCommentsMap((prev) => ({ ...prev, [projectId]: res.comments }));
-      } catch {
-        setCommentsMap((prev) => ({ ...prev, [projectId]: [] }));
-      } finally {
-        setLoadingCommentsId(null);
-      }
+    if (!commentsMap[projectId] && !commentsErrors[projectId]) {
+      await loadComments(projectId);
     }
   };
 
@@ -256,6 +270,19 @@ export function CloudDashboardModal({ isOpen, onClose }: { isOpen: boolean; onCl
               <LoaderCircle size={24} className="animate-spin" />
               <span>Loading cloud projects...</span>
             </div>
+          ) : projectsError && projects.length === 0 ? (
+            <div className="dashboard-error-state" role="alert">
+              <AlertTriangle size={24} aria-hidden="true" />
+              <p>Cloud projects could not be loaded: {projectsError}</p>
+              <button
+                type="button"
+                className="secondary-btn"
+                onClick={() => void refreshProjects()}
+              >
+                <RefreshCw size={14} aria-hidden="true" />
+                Retry
+              </button>
+            </div>
           ) : projects.length === 0 ? (
             <div className="dashboard-empty-state">
               <HardDrive size={36} className="empty-icon" />
@@ -269,6 +296,12 @@ export function CloudDashboardModal({ isOpen, onClose }: { isOpen: boolean; onCl
             <ShareDialog projectId={sharingProjectId} onClose={() => setSharingProjectId(null)} />
           ) : (
             <div className="cloud-projects-list">
+              {projectsError && (
+                <div className="error-banner" role="alert">
+                  <AlertTriangle size={15} aria-hidden="true" />
+                  <span>Could not refresh projects: {projectsError}</span>
+                </div>
+              )}
               {projects.map((project) => {
                 const isExpired = renderedAt >= project.expires_at;
                 const orig = project.assets?.original;
@@ -429,6 +462,17 @@ export function CloudDashboardModal({ isOpen, onClose }: { isOpen: boolean; onCl
                           <div className="comments-loading">
                             <LoaderCircle size={14} className="animate-spin" />
                             <span>Loading comments...</span>
+                          </div>
+                        ) : commentsErrors[project.id] ? (
+                          <div className="comments-error" role="alert">
+                            <span>Could not load comments: {commentsErrors[project.id]}</span>
+                            <button
+                              type="button"
+                              className="text-button"
+                              onClick={() => void loadComments(project.id)}
+                            >
+                              Retry
+                            </button>
                           </div>
                         ) : projectComments.length === 0 ? (
                           <div className="comments-empty">No comments posted yet.</div>

@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { usePlayer } from '../../hooks/usePlayer';
 import { usePreferences } from '../../hooks/usePreferences';
+import { setLoadedFile } from '../../audio/mediaFileRegistry';
 import { createDefaultWorkspace } from '../../workspaces/workspaceDefaults';
 import {
   IndexedDbConnection,
@@ -14,7 +15,13 @@ import {
 import { StorageError, type LocalWorkspaceRepository } from '../../workspaces/workspaceRepository';
 import type { AudioVersion, WorkspaceRecord } from '../../workspaces/workspaceTypes';
 import { createMediaDescriptor } from '../../workspaces/workspaceValidation';
-import { WorkspaceContext, type AppViewMode, type SaveStatus } from './workspaceContext';
+import {
+  WorkspaceContext,
+  type AudioSource,
+  type AppViewMode,
+  type AudioSources,
+  type SaveStatus,
+} from './workspaceContext';
 
 export function WorkspaceProvider({
   children,
@@ -27,7 +34,7 @@ export function WorkspaceProvider({
   initialWorkspace?: WorkspaceRecord | null;
   initialViewMode?: AppViewMode;
 }) {
-  const { engine } = usePlayer();
+  const { engine, snapshot } = usePlayer();
   const { preferences, resetPreferences } = usePreferences();
 
   const [repository] = useState<LocalWorkspaceRepository>(() => {
@@ -45,11 +52,24 @@ export function WorkspaceProvider({
   const [viewMode, setViewMode] = useState<AppViewMode>(initialViewMode);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>(initialWorkspace ? 'saved' : 'idle');
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [audioSources, setAudioSources] = useState<AudioSources>({
+    original: null,
+    edited: null,
+  });
   const [recentWorkspaces, setRecentWorkspaces] = useState<WorkspaceRecord[]>([]);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [storageError, setStorageError] = useState<StorageError | null>(null);
   const [inMemoryWorkspaceId, setInMemoryWorkspaceId] = useState<string | null>(
     initialWorkspace?.id ?? null,
+  );
+  const persistenceMode = repository.persistenceMode;
+  const visibleAudioSources = useMemo<AudioSources>(
+    () => ({
+      original:
+        snapshot.original.error && audioSources.original ? 'unavailable' : audioSources.original,
+      edited: snapshot.edited.error && audioSources.edited ? 'unavailable' : audioSources.edited,
+    }),
+    [audioSources, snapshot.edited.error, snapshot.original.error],
   );
 
   const saveTimer = useRef<number | null>(null);
@@ -102,10 +122,19 @@ export function WorkspaceProvider({
     try {
       engine.removeFile('original');
       engine.removeFile('edited');
+      setLoadedFile('original', null);
+      setLoadedFile('edited', null);
     } catch {
       // ignore
     }
   }, [engine]);
+
+  const setAudioSource = useCallback(
+    (version: 'original' | 'edited', source: AudioSource | null) => {
+      setAudioSources((current) => ({ ...current, [version]: source }));
+    },
+    [],
+  );
 
   const saveToRepo = useCallback(
     async (recordToSave: WorkspaceRecord): Promise<void> => {
@@ -182,6 +211,7 @@ export function WorkspaceProvider({
 
   const createWorkspace = useCallback(async (): Promise<WorkspaceRecord> => {
     detachMediaFromEngine();
+    setAudioSources({ original: null, edited: null });
 
     const newWs = createDefaultWorkspace(undefined, {
       defaultCrossfadeMs: preferences.defaultCrossfadeMs,
@@ -191,17 +221,20 @@ export function WorkspaceProvider({
     try {
       await repository.create(newWs);
       setStorageError(null);
+      setSaveStatus('saved');
+      setSaveError(null);
     } catch (err) {
       if (err instanceof StorageError) {
         setStorageError(err);
       }
+      setSaveStatus('error');
+      setSaveError(err instanceof Error ? err.message : 'Could not save workspace metadata.');
     }
 
     engine.setCrossfadeMs(newWs.preferredCrossfadeMs);
     setActiveWorkspace(newWs);
     setInMemoryWorkspaceId(newWs.id);
     setViewMode('editor');
-    setSaveStatus('saved');
     await refreshRecent();
     return newWs;
   }, [detachMediaFromEngine, preferences, repository, engine, refreshRecent]);
@@ -219,6 +252,7 @@ export function WorkspaceProvider({
 
       if (inMemoryWorkspaceId !== id) {
         detachMediaFromEngine();
+        setAudioSources({ original: null, edited: null });
         setInMemoryWorkspaceId(id);
       }
 
@@ -255,6 +289,7 @@ export function WorkspaceProvider({
       await repository.deleteById(id);
       if (activeWorkspace?.id === id) {
         detachMediaFromEngine();
+        setAudioSources({ original: null, edited: null });
         setActiveWorkspace(null);
         setInMemoryWorkspaceId(null);
         setViewMode('home');
@@ -314,6 +349,7 @@ export function WorkspaceProvider({
 
   const updateMediaDescriptor = useCallback(
     (version: AudioVersion, file: File | null, duration?: number | null) => {
+      setAudioSource(version, file ? 'local' : null);
       setActiveWorkspace((prev) => {
         if (!prev) {
           return null;
@@ -337,7 +373,7 @@ export function WorkspaceProvider({
         return updated;
       });
     },
-    [saveToRepo],
+    [saveToRepo, setAudioSource],
   );
 
   const clearAllData = useCallback(async (): Promise<void> => {
@@ -372,10 +408,13 @@ export function WorkspaceProvider({
         viewMode,
         saveStatus,
         saveError,
+        persistenceMode,
+        audioSources: visibleAudioSources,
         recentWorkspaces,
         isSettingsOpen,
         storageError,
         setIsSettingsOpen,
+        setAudioSource,
         openHome,
         createWorkspace,
         openWorkspace,

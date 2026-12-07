@@ -40,6 +40,8 @@ describe('WorkspaceEditor metadata and relinking', () => {
       />,
     );
 
+    expect(screen.getByText('Saved for this session')).toBeInTheDocument();
+    expect(screen.queryByText('Saved on this device')).not.toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Audio relink notice' })).toBeInTheDocument();
     expect(screen.getByText('Audio files must be selected again')).toBeInTheDocument();
     expect(screen.getByText('drums-dry.wav')).toBeInTheDocument();

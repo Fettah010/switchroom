@@ -1,5 +1,10 @@
 import { createContext } from 'react';
-import type { AuthProvidersInfo, AuthUserInfo, CloudProject } from './cloudTypes';
+import type {
+  AuthProvidersInfo,
+  AuthUserInfo,
+  CloudPlaybackSources,
+  CloudProject,
+} from './cloudTypes';
 
 export interface CloudProjectContextValue {
   user: AuthUserInfo | null;
@@ -7,6 +12,8 @@ export interface CloudProjectContextValue {
   authProviders: AuthProvidersInfo;
   projects: CloudProject[];
   isLoadingProjects: boolean;
+  projectsError: string | null;
+  cloudPlaybackSources: CloudPlaybackSources | null;
   isCloudSaveOpen: boolean;
   setIsCloudSaveOpen: (open: boolean) => void;
   isDashboardOpen: boolean;

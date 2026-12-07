@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 import { WaveformServiceImpl } from './waveformService';
 
 type AnalyzeResult = {
@@ -46,6 +46,10 @@ function successResult(durationSeconds = 2): {
 }
 
 describe('WaveformServiceImpl', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   beforeEach(() => {
     mockAnalyze.mockClear();
     resolvers.length = 0;
@@ -136,6 +140,100 @@ describe('WaveformServiceImpl', () => {
     expect(service.view.state).toBe('fallback');
     expect(service.view.message).toMatch(/preview skipped/i);
     expect(mockAnalyze).not.toHaveBeenCalled();
+  });
+
+  it('analyzes eligible authorized cloud audio without persisting its URL', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(new Uint8Array([1, 2, 3, 4, 5]), {
+          headers: { 'content-length': '5' },
+        }),
+      ),
+    );
+    const service = new WaveformServiceImpl({ version: 'original' });
+
+    service.loadRemote({
+      url: 'https://private.example/signed-audio',
+      fileName: 'cloud.wav',
+      mimeType: 'audio/wav',
+      sizeBytes: 5,
+      durationSeconds: 2,
+    });
+    await flush();
+    await flush();
+
+    expect(service.view.fileName).toBe('cloud.wav');
+    expect(service.view.state).toBe('preparing');
+    expect(mockAnalyze).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(service.view)).not.toContain('signed-audio');
+
+    resolvers[0]!(successResult());
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(service.view.state).toBe('ready');
+    vi.unstubAllGlobals();
+  });
+
+  it('skips cloud assets without bounded size or required compressed duration metadata', () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const service = new WaveformServiceImpl({ version: 'edited' });
+
+    service.loadRemote({
+      url: 'https://private.example/signed-audio',
+      fileName: 'long.mp3',
+      mimeType: 'audio/mpeg',
+      sizeBytes: 1024,
+      durationSeconds: null,
+    });
+
+    expect(service.view.state).toBe('fallback');
+    expect(service.view.message).toMatch(/needs duration information/i);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects cloud audio larger than the existing waveform budget before fetching', () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const service = new WaveformServiceImpl({ version: 'original' });
+
+    service.loadRemote({
+      url: 'https://private.example/signed-audio',
+      fileName: 'large.wav',
+      mimeType: 'audio/wav',
+      sizeBytes: 300 * 1024 * 1024,
+      durationSeconds: 30,
+    });
+
+    expect(service.view.state).toBe('fallback');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('aborts an in-flight cloud waveform request when its source is removed', async () => {
+    let requestSignal: AbortSignal | undefined;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_url: string, options: RequestInit) => {
+        requestSignal = options.signal as AbortSignal;
+        return new Promise<Response>((_resolve, reject) => {
+          requestSignal?.addEventListener('abort', () => reject(new DOMException('Aborted')));
+        });
+      }),
+    );
+    const service = new WaveformServiceImpl({ version: 'edited' });
+
+    service.loadRemote({
+      url: 'https://private.example/signed-audio',
+      fileName: 'cloud.wav',
+      mimeType: 'audio/wav',
+      sizeBytes: 5,
+      durationSeconds: 2,
+    });
+    await Promise.resolve();
+    service.loadRemote(null);
+
+    expect(requestSignal?.aborted).toBe(true);
+    expect(service.view.state).toBe('waiting');
   });
 
   it('becomes ready when the worker returns peaks', async () => {

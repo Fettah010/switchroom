@@ -1,9 +1,9 @@
 # Waveform
 
-Waveform previews are a local, client-side enhancement on top of the v0.2
-playback engine. They show the Original (A) and Edited (B) amplitude envelopes
-on one shared time axis, with a shared playhead and click/tap seek. They never
-block playback and never leave the browser.
+Waveform previews are a client-side enhancement on top of the v0.2 playback
+engine. They show the Original (A) and Edited (B) amplitude envelopes on one
+shared time axis, with a shared playhead and click/tap seek. They never block
+playback or upload audio.
 
 ## Data model
 
@@ -29,13 +29,22 @@ interface WaveformPeaks {
 ## Pipeline
 
 The waveform subsystem is independent of `ABAudioEngine`. The engine owns the
-playhead, the media decks and the Web Audio graph; the waveform service only
-derives peaks from a local `File`.
+playhead, the media decks and the Web Audio graph; the waveform service derives
+peaks in the browser from local `File` objects or from explicitly authorized,
+bounded cloud playback sources.
+
+For cloud audio, the service checks the asset size and required duration metadata
+before requesting the authorized playback URL. It streams the response into a
+bounded in-memory blob only when the existing source budget allows it, verifies
+the received byte count against cloud metadata, and cancels the request when
+the source changes. The signed URL and waveform peaks are never persisted.
+Unsupported, expired, missing-metadata, and over-budget sources keep the normal
+playback timeline and show an explicit waveform fallback.
 
 Recommended flow:
 
 ```
-Local File
+Local File or authorized cloud source
    │
    ▼
 File/metadata preflight
@@ -135,8 +144,9 @@ unavailable. Playback remains available throughout.
 
 ## Privacy
 
-- Waveform peaks are derived from local files only.
-- Nothing is uploaded, persisted to browser storage, or sent to a server.
+- Waveform peaks are derived in the browser; analyzing a cloud source does not
+  upload it to another service.
+- Signed playback URLs and waveform peaks are not persisted to browser storage.
 - Object URLs and waveform buffers are released on replace/remove/dispose.
 - Theme remains the only persisted application setting.
 

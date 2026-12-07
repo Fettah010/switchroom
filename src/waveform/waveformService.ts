@@ -2,7 +2,8 @@
  * Per-slot waveform lifecycle service.
  *
  * Independent of `ABAudioEngine`: it subscribes to file lifecycle information
- * (the local `File`) and derives compact downsampled peaks for visual preview.
+ * (a local `File` or a bounded, authorized cloud source) and derives compact
+ * downsampled peaks for visual preview.
  * It never owns the playhead, never decodes audio for playback, and never
  * touches the Web Audio playback graph.
  *
@@ -20,6 +21,7 @@
  */
 
 import type {
+  RemoteWaveformSource,
   WaveformFailureReason,
   WaveformPeaks,
   WaveformService,
@@ -121,6 +123,9 @@ const failureMessages: Record<WaveformFailureReason, string> = {
   unsupported:
     'Waveform preview is unavailable for this format in this browser. Playback may still work.',
   'too-large': 'Waveform preview skipped for this large file. Playback and seeking still work.',
+  'unknown-duration':
+    'Cloud waveform preview needs duration information for this format. Playback and seeking still work.',
+  'remote-failed': 'Cloud waveform preview could not be loaded. Playback and seeking still work.',
   'decode-failed': 'Could not create this waveform. You can still compare the audio.',
   cancelled: 'Waveform preview cancelled.',
   internal: 'Could not create this waveform. You can still compare the audio.',
@@ -213,6 +218,120 @@ export class WaveformServiceImpl implements WaveformService {
     }
 
     this.startAnalysis(file, extension, generation, requestId, initialBudget);
+  }
+
+  loadRemote(source: RemoteWaveformSource | null): void {
+    if (!source) {
+      this.loadFile(null);
+      return;
+    }
+
+    if (this.disposed) {
+      return;
+    }
+
+    this.cancelCurrent?.();
+    this.currentRequestId = null;
+    this.cancelCurrent = null;
+    this.fileGeneration += 1;
+
+    const extension = getExtension(source.fileName);
+    const generation = this.fileGeneration;
+    const requestId = nextId();
+    this.currentRequestId = requestId;
+
+    this.setView({
+      state: 'preparing',
+      peaks: null,
+      fileName: source.fileName,
+      durationSeconds: source.durationSeconds,
+      message: 'Loading cloud waveform…',
+    });
+
+    if (!isWaveformExtension(extension)) {
+      this.fail(requestId, 'unsupported');
+      return;
+    }
+
+    const budget = selectBudget(source.sizeBytes, source.durationSeconds, null, null, extension);
+    const maxSourceBytes =
+      extension === 'wav' ? budget.maxSourceBytes : budget.maxCompressedSourceBytes;
+
+    if (
+      !Number.isFinite(source.sizeBytes) ||
+      source.sizeBytes <= 0 ||
+      source.sizeBytes > maxSourceBytes ||
+      (source.durationSeconds !== null && source.durationSeconds > budget.maxDurationSeconds)
+    ) {
+      this.skip(requestId, 'too-large');
+      return;
+    }
+
+    if (extension !== 'wav' && (!source.durationSeconds || source.durationSeconds <= 0)) {
+      this.skip(requestId, 'unknown-duration');
+      return;
+    }
+
+    const controller = new AbortController();
+    this.cancelCurrent = () => controller.abort();
+
+    const isCurrent = (): boolean =>
+      !this.disposed && this.currentRequestId === requestId && this.fileGeneration === generation;
+
+    const fetchAndAnalyze = async (): Promise<void> => {
+      try {
+        const response = await fetch(source.url, {
+          signal: controller.signal,
+          credentials: 'omit',
+        });
+        if (!response.ok || !response.body) {
+          throw new Error('Cloud audio response was unavailable.');
+        }
+
+        const declaredLength = Number(response.headers.get('content-length'));
+        if (Number.isFinite(declaredLength) && declaredLength > source.sizeBytes) {
+          throw new Error('Cloud audio size did not match its saved metadata.');
+        }
+
+        const reader = response.body.getReader();
+        const chunks: Uint8Array<ArrayBuffer>[] = [];
+        let totalBytes = 0;
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (!isCurrent()) {
+            await reader.cancel();
+            return;
+          }
+          if (value) {
+            totalBytes += value.byteLength;
+            if (totalBytes > source.sizeBytes || totalBytes > maxSourceBytes) {
+              await reader.cancel();
+              throw new Error('Cloud audio exceeded its saved size limit.');
+            }
+            const chunk = new Uint8Array(value.byteLength);
+            chunk.set(value);
+            chunks.push(chunk);
+          }
+        }
+
+        if (!isCurrent()) return;
+        if (totalBytes !== source.sizeBytes) {
+          throw new Error('Cloud audio size did not match its saved metadata.');
+        }
+
+        const blob = new Blob(chunks, { type: source.mimeType });
+        const file = new File([blob], source.fileName, { type: source.mimeType });
+        this.cancelCurrent = null;
+        this.startAnalysis(file, extension, generation, requestId, budget);
+      } catch {
+        if (isCurrent()) {
+          this.fail(requestId, 'remote-failed');
+        }
+      }
+    };
+
+    void fetchAndAnalyze();
   }
 
   private startAnalysis(

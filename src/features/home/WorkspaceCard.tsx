@@ -58,6 +58,7 @@ export function WorkspaceCard({
           </span>
 
           <span className="workspace-card__layout">{workspace.presentationLayout} layout</span>
+          <span className="workspace-card__storage">Local workspace · metadata only</span>
 
           <span className="workspace-card__media-hint">
             <FileAudio size={12} aria-hidden="true" />

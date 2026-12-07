@@ -58,8 +58,9 @@ describe('Switchroom interface', () => {
     expect(screen.getAllByRole('button', { name: /Choose or drop a file/i })).toHaveLength(2);
     expect(screen.getByLabelText('Choose Original audio file')).toBeInTheDocument();
     expect(screen.getByLabelText('Choose Edited audio file')).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByText(/Local-only listening/i)).toBeVisible());
-    expect(screen.getByText(/does not upload or store your files/i)).toBeVisible();
+    await waitFor(() => expect(screen.getByText(/Local-first listening/i)).toBeVisible());
+    expect(screen.getByText(/unless you choose Save to cloud/i)).toBeVisible();
+    expect(screen.getByText('Local-first')).toBeVisible();
   });
 
   it('shows metadata and a ready state after a file is chosen', async () => {

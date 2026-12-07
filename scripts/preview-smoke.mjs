@@ -80,7 +80,7 @@ try {
   await page.waitForSelector('.slot--original');
 
   assert.equal(
-    await page.locator('.privacy-line').getByText('Local-only listening.').isVisible(),
+    await page.locator('.privacy-line').getByText('Local-first listening.').isVisible(),
     true,
   );
   assert.equal(

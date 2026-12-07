@@ -51,9 +51,12 @@ export function TopBar() {
       </a>
 
       <div className="site-header__tools">
-        <span className="local-badge">
+        <span
+          className="local-badge"
+          title="Audio stays in your browser unless you choose Save to cloud."
+        >
           <span className="local-badge__dot" aria-hidden="true" />
-          <span className="local-badge__label">Local-only</span>
+          <span className="local-badge__label">Local-first</span>
         </span>
         <button
           type="button"

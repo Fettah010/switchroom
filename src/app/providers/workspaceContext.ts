@@ -4,16 +4,21 @@ import type { AudioVersion, WorkspaceRecord } from '../../workspaces/workspaceTy
 
 export type AppViewMode = 'home' | 'editor' | 'preview';
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'unsaved' | 'error';
+export type AudioSource = 'local' | 'cloud' | 'unavailable';
+export type AudioSources = Record<AudioVersion, AudioSource | null>;
 
 export interface WorkspaceContextValue {
   activeWorkspace: WorkspaceRecord | null;
   viewMode: AppViewMode;
   saveStatus: SaveStatus;
   saveError: string | null;
+  persistenceMode: 'persistent' | 'session';
+  audioSources: AudioSources;
   recentWorkspaces: WorkspaceRecord[];
   isSettingsOpen: boolean;
   storageError: StorageError | null;
   setIsSettingsOpen: (open: boolean) => void;
+  setAudioSource: (version: AudioVersion, source: AudioSource | null) => void;
   openHome: () => void;
   createWorkspace: () => Promise<WorkspaceRecord>;
   openWorkspace: (id: string) => Promise<void>;

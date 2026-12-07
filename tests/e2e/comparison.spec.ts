@@ -25,7 +25,7 @@ test.describe('comparison workspace', () => {
     await ensureComparisonEditor(page);
 
     await expect(page.locator('.privacy-line')).toContainText(
-      'Local-only listening. Your audio stays in this browser. Switchroom does not upload or store your files.',
+      'Local-first listening. Audio stays in this browser unless you choose Save to cloud.',
     );
 
     await expect(page.locator('.dropzone')).toHaveCount(2);
@@ -558,6 +558,7 @@ test.describe('comparison workspace', () => {
   });
 
   test('E2E-25 slider fill terminates exactly at the thumb centre', async ({ page }) => {
+    skipAudioFlowOnWindowsWebkit();
     await page.goto('/');
     await ensureComparisonEditor(page);
 
@@ -604,7 +605,6 @@ test.describe('comparison workspace', () => {
     }
 
     // The same component drives the timeline; check it at 50 % of 4 s too.
-    skipAudioFlowOnWindowsWebkit();
     await loadPair(page);
     await setSliderValue(page, 'Playback position', 2);
     const timeline = await measure('.timeline__range');

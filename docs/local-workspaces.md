@@ -4,7 +4,10 @@ Switchroom v0.4.0 introduces local workspaces. Workspaces allow audio engineers 
 
 ## Architecture & Storage Model
 
-Switchroom's storage engine is local-first, privacy-preserving, and offline-capable:
+Local workspaces are stored in the browser and remain separate from cloud projects.
+Audio selected for a local comparison stays in the browser unless the creator
+explicitly chooses **Save to cloud**. Saving a cloud copy does not synchronize
+workspace metadata back to the cloud project.
 
 ```text
 ┌────────────────────────────────────────────────────────┐
@@ -34,17 +37,21 @@ IndexedDbWorkspaceRepository    InMemoryWorkspaceRepository
 
 ### In-Memory Fallback
 
-When IndexedDB is blocked, unsupported, or restricted by strict private-browsing configurations, Switchroom seamlessly falls back to `InMemoryWorkspaceRepository`. The user is notified with an inline storage alert, and full comparison functionality remains accessible for the active session.
+When IndexedDB is unavailable, Switchroom uses `InMemoryWorkspaceRepository`.
+Workspace details are then kept for the current tab session only; the editor's
+save status says **Saved for this session**, and the home page recommends
+exporting a manifest for a portable metadata copy.
 
 ## Strict Local Privacy Guarantees
 
-Switchroom is built on an unconditional privacy contract:
+Switchroom is local-first, not local-only:
 
-> **Your audio files and decoded sound never leave your device and are never written to browser databases.**
+> **Local audio stays in your browser unless you explicitly save a cloud copy.**
 
 Specifically:
 
-- **No audio payloads:** `Blob`, `File`, `ArrayBuffer`, decoded PCM, or waveform peak arrays are never serialized to IndexedDB.
+- **No local audio payloads in workspace storage:** `Blob`, `File`, `ArrayBuffer`, decoded PCM, or waveform peak arrays are never serialized to IndexedDB or manifests.
+- **Cloud projects are separate:** explicitly saved cloud audio is stored privately in R2 and streamed through short-lived authorized playback URLs.
 - **No filesystem paths:** Switchroom never captures or persists absolute local directory paths.
 - **Media descriptors only:** To facilitate reopening, Switchroom saves non-sensitive media descriptors:
   - `name`: filename (e.g., `Master_v2.wav`)
@@ -54,7 +61,7 @@ Specifically:
 
 ## The Truthful Relink Workflow
 
-Because audio binaries are never stored in browser databases, refreshing the page or reopening a saved comparison leaves the audio player unloaded.
+Because audio binaries are not stored in local workspaces, refreshing the page or reopening a saved local comparison leaves its audio player unloaded. Reopening a cloud project uses its authorized cloud playback path instead.
 
 Rather than hiding this limitation behind fragile browser blob caches or deceptive state, Switchroom embraces truthful UX:
 

@@ -2,6 +2,24 @@
 
 All notable changes to Switchroom are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.7.5] — 2026-12-07
+
+### Added
+
+- **Truthful workspace and audio-source status:** distinguish device-persisted workspaces from session-only storage and identify whether each track is loaded from this browser, streamed from a private cloud project, or needs relinking. Cloud playback URLs and source state remain in memory and are not written into workspace records.
+- **Bounded cloud waveform previews:** generate waveform previews from authorized cloud sources within the existing byte and memory budgets, cancel work when a source changes, and fall back clearly when analysis is unavailable.
+- **Responsive comparison layouts:** make all four workspace presets distinct, improve touch targets, and keep the player usable across phone, tablet, desktop and landscape sizes.
+- **Visible cloud dashboard failures:** show project-list and comments errors with retry actions rather than presenting failures as empty results.
+
+### Updated
+
+- Refreshed local workspace, waveform, README and release-plan documentation to describe persistence, cloud streaming and analysis limits accurately.
+
+### Verified
+
+- 281 Vitest unit and component tests pass. All 54 Chromium E2E tests pass when run serially.
+- Formatting, ESLint, TypeScript, production build, preview smoke test, and live production smoke test pass.
+
 ## [0.7.0] — 2026-11-20
 
 ### Added

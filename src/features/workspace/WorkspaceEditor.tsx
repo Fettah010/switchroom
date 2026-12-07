@@ -7,10 +7,16 @@ import { RelinkMediaNotice } from './RelinkMediaNotice';
 import { WorkspaceMetadataEditor } from './WorkspaceMetadataEditor';
 
 export function WorkspaceEditor() {
-  const { activeWorkspace, openHome, enterPreview, exportManifest, updateMediaDescriptor } =
-    useWorkspace();
+  const {
+    activeWorkspace,
+    audioSources,
+    openHome,
+    enterPreview,
+    exportManifest,
+    updateMediaDescriptor,
+  } = useWorkspace();
   const { snapshot } = usePlayer();
-  const { setIsCloudSaveOpen } = useCloudProjects();
+  const { setIsCloudSaveOpen, cloudPlaybackSources } = useCloudProjects();
 
   if (!activeWorkspace) {
     return null;
@@ -77,6 +83,10 @@ export function WorkspaceEditor() {
       <ComparisonWorkspace
         workspace={activeWorkspace}
         layout={activeWorkspace.presentationLayout}
+        audioSources={audioSources}
+        cloudPlaybackSources={
+          cloudPlaybackSources?.workspaceId === activeWorkspace.id ? cloudPlaybackSources : null
+        }
         onMediaChanged={updateMediaDescriptor}
       />
     </div>

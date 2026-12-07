@@ -278,6 +278,6 @@ test.describe('waveform and shared timeline', () => {
     // And in editor view:
     await expect(page.locator('.slot__title')).toHaveText(['Original', 'Edited']);
     await expect(page.getByRole('button', { name: /Choose or drop a file/i })).toHaveCount(2);
-    await expect(page.getByText(/Local-only listening/i)).toBeVisible();
+    await expect(page.getByText(/Local-first listening/i)).toBeVisible();
   });
 });

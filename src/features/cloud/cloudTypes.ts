@@ -44,6 +44,20 @@ export interface CloudProject {
   };
 }
 
+export interface CloudPlaybackTrack {
+  playbackUrl: string;
+  filename: string;
+  mimeType: string;
+  sizeBytes: number;
+  durationSeconds: number | null;
+}
+
+export interface CloudPlaybackSources {
+  workspaceId: string;
+  original: CloudPlaybackTrack;
+  edited: CloudPlaybackTrack;
+}
+
 export interface AuthProvidersInfo {
   guest: boolean;
   github: boolean;

@@ -110,7 +110,9 @@ test.describe('Switchroom v0.4.0 local workspaces and presentations', () => {
     // Enter Client Preview
     await page.getByRole('button', { name: /Client preview/i }).click();
     await expect(page.locator('.client-preview__banner')).toBeVisible();
-    await expect(page.getByText('Local preview — this view has not been shared')).toBeVisible();
+    await expect(
+      page.getByText('No URL or cloud project was created. Audio stays in this browser tab.'),
+    ).toBeVisible();
 
     // Read-only slots (no file replace/remove buttons)
     await expect(page.locator('.slot--readonly')).toHaveCount(2);

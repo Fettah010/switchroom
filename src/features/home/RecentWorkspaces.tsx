@@ -6,6 +6,7 @@ import type { StorageError } from '../../workspaces/workspaceRepository';
 export function RecentWorkspaces({
   workspaces,
   storageError,
+  persistenceMode,
   onOpen,
   onExport,
   onDelete,
@@ -13,6 +14,7 @@ export function RecentWorkspaces({
 }: {
   workspaces: WorkspaceRecord[];
   storageError: StorageError | null;
+  persistenceMode: 'persistent' | 'session';
   onOpen: (id: string) => void;
   onExport: (ws: WorkspaceRecord) => void;
   onDelete: (id: string) => void;
@@ -45,13 +47,26 @@ export function RecentWorkspaces({
         </div>
       )}
 
+      {!storageError && persistenceMode === 'session' && (
+        <div className="recent-workspaces__storage-error" role="status">
+          <AlertTriangle size={18} className="recent-workspaces__error-icon" aria-hidden="true" />
+          <div>
+            <p className="recent-workspaces__error-title">Session-only workspace storage</p>
+            <p className="recent-workspaces__error-msg">
+              Workspace details remain in this tab for the current session. Export a manifest to
+              keep a portable copy.
+            </p>
+          </div>
+        </div>
+      )}
+
       {workspaces.length === 0 && !storageError && (
         <div className="recent-workspaces__empty">
           <Layers size={32} className="recent-workspaces__empty-icon" aria-hidden="true" />
           <h3 className="recent-workspaces__empty-title">No saved comparisons yet</h3>
           <p className="recent-workspaces__empty-desc">
-            Create a comparison to name your listening sessions, save preferred crossfade durations,
-            and keep custom notes. Your audio files always remain on your device.
+            Create a local workspace to save comparison details and preferences. Audio files are
+            selected in your browser and are uploaded only when you choose Save to cloud.
           </p>
           <button type="button" className="primary-btn" onClick={onCreateNew}>
             Start your first comparison

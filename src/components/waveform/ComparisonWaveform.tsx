@@ -4,8 +4,9 @@ import { usePlayer } from '../../hooks/usePlayer';
 import { WaveformCanvas } from './WaveformCanvas';
 import { sharedFraction } from './sharedFraction';
 import type { WaveformService, WaveformSlotView } from '../../waveform/waveformTypes';
+import type { PresentationLayout } from '../../workspaces/workspaceTypes';
 
-const ROW_HEIGHT = 56;
+const DEFAULT_ROW_HEIGHT = 56;
 const PREPARING_MESSAGE = 'Preparing waveform…';
 const FALLBACK_MESSAGE =
   'Waveform preview skipped for one or both files. Playback and seeking still work.';
@@ -25,6 +26,7 @@ const UNAVAILABLE_MESSAGE = 'Waveform preview unavailable. Playback and seeking 
 interface ComparisonWaveformProps {
   original: WaveformService;
   edited: WaveformService;
+  layout?: PresentationLayout;
 }
 
 function statusMessage(
@@ -55,7 +57,11 @@ function statusMessage(
   return null;
 }
 
-export function ComparisonWaveform({ original, edited }: ComparisonWaveformProps) {
+export function ComparisonWaveform({
+  original,
+  edited,
+  layout = 'standard',
+}: ComparisonWaveformProps) {
   const { engine, snapshot } = usePlayer();
   const plotRef = useRef<HTMLDivElement>(null);
   const playheadRef = useRef<HTMLDivElement>(null);
@@ -63,6 +69,8 @@ export function ComparisonWaveform({ original, edited }: ComparisonWaveformProps
   const isDraggingRef = useRef(false);
   const capturedPointerRef = useRef<number | null>(null);
   const [plotWidth, setPlotWidth] = useState(0);
+  const rowHeight =
+    layout === 'waveform-focused' ? 84 : layout === 'compact-review' ? 42 : DEFAULT_ROW_HEIGHT;
 
   const subscribeOriginal = useCallback(
     (onChange: () => void) => original.subscribe(onChange),
@@ -242,7 +250,7 @@ export function ComparisonWaveform({ original, edited }: ComparisonWaveformProps
             <div className="waveform__lanes">
               <WaveformCanvas
                 peaks={originalPeaks}
-                height={ROW_HEIGHT}
+                height={rowHeight}
                 colorVariable={
                   snapshot.activeVersion === 'original'
                     ? '--waveform-fill-active'
@@ -253,7 +261,7 @@ export function ComparisonWaveform({ original, edited }: ComparisonWaveformProps
               />
               <WaveformCanvas
                 peaks={editedPeaks}
-                height={ROW_HEIGHT}
+                height={rowHeight}
                 colorVariable={
                   snapshot.activeVersion === 'edited'
                     ? '--waveform-fill-active'

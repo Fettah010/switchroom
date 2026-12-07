@@ -3,7 +3,8 @@
  *
  * The waveform lives outside the playback engine: `ABAudioEngine` owns the
  * canonical playhead and audio state; this subsystem only derives compact,
- * downsampled amplitude peaks from a local `File` for visual preview.
+ * downsampled amplitude peaks from a local `File` or bounded, authorized
+ * cloud source for visual preview.
  *
  * Peak data never leaves the browser and is never persisted.
  */
@@ -11,7 +12,21 @@
 export type WaveformState = 'waiting' | 'preparing' | 'ready' | 'fallback' | 'unavailable';
 
 export type WaveformFailureReason =
-  'unsupported' | 'too-large' | 'decode-failed' | 'cancelled' | 'internal';
+  | 'unsupported'
+  | 'too-large'
+  | 'unknown-duration'
+  | 'remote-failed'
+  | 'decode-failed'
+  | 'cancelled'
+  | 'internal';
+
+export interface RemoteWaveformSource {
+  url: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  durationSeconds: number | null;
+}
 
 /**
  * Compact peak representation derived from a decoded audio file.
@@ -52,6 +67,8 @@ export interface WaveformService {
   subscribe(listener: () => void): () => void;
   /** Call when the engine reports a new file for this slot. */
   loadFile(file: File | null): void;
+  /** Analyze an authorized cloud source only when its source-size budget permits it. */
+  loadRemote(source: RemoteWaveformSource | null): void;
   /** Buckets to request for a given CSS width and device pixel ratio. */
   requestedBucketCount(containerWidth: number, devicePixelRatio: number): number;
   dispose(): void;

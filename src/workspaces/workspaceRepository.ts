@@ -16,6 +16,7 @@ export class StorageError extends Error {
 }
 
 export interface LocalWorkspaceRepository {
+  readonly persistenceMode: 'persistent' | 'session';
   listRecent(limit?: number): Promise<WorkspaceRecord[]>;
   getById(id: string): Promise<WorkspaceRecord | null>;
   create(record: WorkspaceRecord): Promise<void>;

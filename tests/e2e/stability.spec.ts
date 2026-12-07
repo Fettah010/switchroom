@@ -28,7 +28,15 @@ test.describe('Play/Pause geometry stability', () => {
     const capture = async (): Promise<Record<string, Box>> => {
       const out: Record<string, Box> = {};
       for (const [name, locator] of Object.entries(locators)) {
-        out[name] = await locator.boundingBox();
+        out[name] = await locator.evaluate((element) => {
+          const rect = element.getBoundingClientRect();
+          return {
+            x: rect.left + window.scrollX,
+            y: rect.top + window.scrollY,
+            width: rect.width,
+            height: rect.height,
+          };
+        });
       }
       return out;
     };
@@ -53,6 +61,7 @@ test.describe('Play/Pause geometry stability', () => {
       ).__switchroom?.engine?.play();
     });
     await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
+    await expect(page.locator('.player')).toHaveAttribute('data-status', 'playing');
     await page.waitForTimeout(100);
     const playing = await capture();
 
@@ -81,21 +90,23 @@ test.describe('Play/Pause geometry stability', () => {
     await page.waitForTimeout(100);
     const switched = await capture();
 
+    const violations: string[] = [];
     for (const [name, playingBox] of Object.entries(playing)) {
       if (!within(playingBox, paused[name]!)) {
-        throw new Error(
+        violations.push(
           `${name} moved between playing and paused: playing=${JSON.stringify(
             playingBox,
           )} paused=${JSON.stringify(paused[name]!)}`,
         );
       }
       if (!within(playingBox, switched[name]!)) {
-        throw new Error(
+        violations.push(
           `${name} moved between playing and switched: playing=${JSON.stringify(
             playingBox,
           )} switched=${JSON.stringify(switched[name]!)}`,
         );
       }
     }
+    expect(violations).toEqual([]);
   });
 });

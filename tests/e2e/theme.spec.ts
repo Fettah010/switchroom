@@ -160,6 +160,80 @@ test.describe('theme and responsive layout', () => {
     expect(layout.overflow.document).toBeLessThanOrEqual(layout.overflow.viewport + 1);
   });
 
+  test('E2E-09 layout presets change composition and remain overflow-free across viewport sizes', async ({
+    page,
+  }) => {
+    skipAudioFlowOnWindowsWebkit();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/');
+    await ensureComparisonEditor(page);
+    await loadPair(page);
+
+    const measurements: Record<
+      string,
+      { player: number; waveform: number; canvasHeight: number; slotHeight: number }
+    > = {};
+    for (const [label, id] of [
+      ['Standard', 'standard'],
+      ['Player', 'player-focused'],
+      ['Waveform', 'waveform-focused'],
+      ['Compact', 'compact-review'],
+    ] as const) {
+      await page.getByRole('radio', { name: new RegExp(`${label} layout`) }).click();
+      await expect(page.locator('.workspace')).toHaveAttribute('data-layout', id);
+      measurements[id] = await page.evaluate(() => ({
+        player: document.querySelector('.player')!.getBoundingClientRect().width,
+        waveform: document.querySelector('.waveform')!.getBoundingClientRect().width,
+        canvasHeight: Number.parseFloat(
+          getComputedStyle(document.querySelector('.waveform__canvas')!).height,
+        ),
+        slotHeight: document.querySelector('.slot--original')!.getBoundingClientRect().height,
+      }));
+    }
+
+    expect(measurements['player-focused']!.player).toBeGreaterThan(
+      measurements['player-focused']!.waveform,
+    );
+    expect(measurements['waveform-focused']!.waveform).toBeGreaterThan(
+      measurements['waveform-focused']!.player,
+    );
+    expect(measurements['compact-review']!.canvasHeight).toBeLessThan(
+      measurements.standard!.canvasHeight,
+    );
+    expect(measurements['compact-review']!.slotHeight).toBeLessThan(
+      measurements.standard!.slotHeight,
+    );
+
+    for (const width of [360, 390, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const [label, id] of [
+        ['Standard', 'standard'],
+        ['Player', 'player-focused'],
+        ['Waveform', 'waveform-focused'],
+        ['Compact', 'compact-review'],
+      ] as const) {
+        await page.getByRole('radio', { name: new RegExp(`${label} layout`) }).click();
+        await expect(page.locator('.workspace')).toHaveAttribute('data-layout', id);
+        const widthState = await page.evaluate(() => ({
+          document: document.documentElement.scrollWidth,
+          viewport: window.innerWidth,
+        }));
+        expect(widthState.document).toBeLessThanOrEqual(widthState.viewport + 1);
+      }
+    }
+
+    await page.setViewportSize({ width: 844, height: 390 });
+    const landscapeState = await page.evaluate(() => ({
+      document: document.documentElement.scrollWidth,
+      viewport: window.innerWidth,
+      playButton: document.querySelector('.play-button')?.getBoundingClientRect(),
+      versionSwitch: document.querySelector('.version-switch')?.getBoundingClientRect(),
+    }));
+    expect(landscapeState.document).toBeLessThanOrEqual(landscapeState.viewport + 1);
+    expect(landscapeState.playButton?.width).toBeGreaterThan(0);
+    expect(landscapeState.versionSwitch?.width).toBeGreaterThan(0);
+  });
+
   test('E2E-26 long filenames and errors stay contained at 360 px', async ({ page }) => {
     skipAudioFlowOnWindowsWebkit();
     await page.setViewportSize({ width: 360, height: 800 });
