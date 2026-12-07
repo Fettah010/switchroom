@@ -16,31 +16,6 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/Fettah010/switchroom" alt="MIT license"></a>
 </p>
 
-## Preview
-
-<table align="center" width="100%">
-  <tr>
-    <td width="50%"><img src="docs/screenshots/desktop-light.png" alt="Switchroom desktop comparison in the Light theme" width="100%"></td>
-    <td width="50%"><img src="docs/screenshots/desktop-dark.png" alt="Switchroom desktop comparison in the Dark theme" width="100%"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>Light</sub></td>
-    <td align="center"><sub>Dark</sub></td>
-  </tr>
-</table>
-
-<p align="center"><strong>Phone · 360 px</strong></p>
-
-<table align="center" width="100%">
-  <tr>
-    <td align="center" width="33.3%"><img src="docs/screenshots/mobile-workspace.png" alt="Phone view: workspace" width="150"><br><sub>01 · Workspace</sub></td>
-    <td align="center" width="33.3%"><img src="docs/screenshots/mobile-files.png" alt="Phone view: Original and Edited files" width="150"><br><sub>02 · Files</sub></td>
-    <td align="center" width="33.3%"><img src="docs/screenshots/mobile-player.png" alt="Phone view: synchronized audio player" width="150"><br><sub>03 · Player</sub></td>
-  </tr>
-</table>
-
-<p align="center"><sub><a href="docs/screenshots/mobile-360.png">View the full-size phone capture</a></sub></p>
-
 ## At a glance
 
 <table align="center" width="100%">
@@ -59,10 +34,6 @@
     <td align="center">⏸️ Off</td>
   </tr>
 </table>
-
-<p align="center"><strong>From local comparison to client review</strong></p>
-
-<p align="center"><img src="docs/screenshots/workflow.svg" alt="Four-step Switchroom flow: prepare tracks, compare locally, optionally save to a private cloud project, then share an account-free review link" width="100%"></p>
 
 ## What it does
 
@@ -101,11 +72,9 @@ npm run dev
 
 To smoke-test a deployed app, set `SMOKE_URL` to its URL before `npm run smoke`.
 
-## Docs
+## Releases
 
-- [Local development](docs/local-development.md) · [Deployment](docs/deployment.md) · [Browser support](docs/browser-support.md)
-- [Audio engine](docs/audio-engine.md) · [Waveforms](docs/waveform.md) · [Cloud architecture](docs/cloud-architecture.md)
-- [All releases](CHANGELOG.md)
+- [Changelog](CHANGELOG.md) · [All releases](https://github.com/Fettah010/switchroom/releases)
 
 ## License
 
